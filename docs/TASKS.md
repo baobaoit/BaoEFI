@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Trạng thái | **Đã duyệt** ngày 2026-12-24. Đã sửa 9 lỗi tìm được khi rà soát, thêm nút Refresh và khôi phục riêng `EFI/OC`: đạt toàn bộ trên CI. Ba lỗi giao diện thấy trong ảnh chụp đã sửa và xác nhận bằng ảnh mới. Review PR 1 thấy thêm 5 lỗi, đã sửa (F36 đến F40). T4.9 cần bạn thử VoiceOver và bàn phím. Chờ bạn có máy và USB cho T0.8. Đã thêm thiết lập riêng của từng ổ (giai đoạn 6): giao diện đã xem qua ảnh, ghi và khôi phục đạt trên ổ ảo của macOS. Review PR 3 thấy 9 chỗ, đã sửa hết (F45 đến F54), 4 chỗ sau cùng sửa sau khi merge. Chưa thử trên USB hay SSD thật |
-| Cập nhật | 2026-12-26 |
-| Tài liệu liên quan | [PLAN.md](PLAN.md), [USER_STORIES.md](USER_STORIES.md) |
+| Trạng thái | **Đã duyệt** ngày 2026-12-24. Đã sửa 9 lỗi tìm được khi rà soát, thêm nút Refresh và khôi phục riêng `EFI/OC`: đạt toàn bộ trên CI. Ba lỗi giao diện thấy trong ảnh chụp đã sửa và xác nhận bằng ảnh mới. Review PR 1 thấy thêm 5 lỗi, đã sửa (F36 đến F40). T4.9 cần bạn thử VoiceOver và bàn phím. Thử trên USB thật (T0.8, T5.3): ghi xong USB vẫn boot được, còn chờ kết quả khôi phục rồi boot lại. Đã thêm thiết lập riêng của từng ổ (giai đoạn 6): giao diện đã xem qua ảnh, ghi và khôi phục đạt trên ổ ảo của macOS. Review PR 3 thấy 9 chỗ, đã sửa hết (F45 đến F54), 4 chỗ sau cùng sửa sau khi merge. Chưa thử ghi lên SSD thật |
+| Cập nhật | 2026-12-27 |
+| Tài liệu liên quan | [PLAN.md](PLAN.md), [USER_STORIES.md](USER_STORIES.md), [SO_DO.md](SO_DO.md) |
 
 **Ký hiệu trạng thái:** ⬜ chưa làm · 🟥 Red · 🟨 Yellow · 🟩 Green, xong · ⛔ đang bị chặn
 
@@ -21,10 +21,10 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | 2. Application | 9 | 9 |
 | 3. Infrastructure | 12 | 12 |
 | 4. Presentation | 9 | 8 |
-| Sửa sau khi rà soát | 15 | 15 |
+| Sửa sau khi rà soát | 24 | 24 |
 | 5. Đóng gói, thử thật | 6 | 2 |
 | 6. Thiết lập riêng của từng ổ | 7 | 7 |
-| 7. Build trên máy Apple silicon (thử nghiệm) | 6 | 4 |
+| 7. Build trên máy Apple silicon (thử nghiệm) | 6 | 5 |
 
 ## Điều phát hiện khi chia task
 
@@ -90,6 +90,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | F56 | Trên máy Apple silicon, `build-app.sh` đóng gói ra app không chạy được trên máy Intel mà không báo gì | Luôn build cho Intel, và từ chối đóng gói nếu có file nào không phải chỉ dành cho Intel | T7.1 |
 | F57 | Màn hình của máy Apple silicon trên GitHub nhỏ hơn máy Intel, nên macOS co cửa sổ lại: rộng khoảng 1024 thay vì 1160, cao khoảng 677 thay vì 760. App vẫn cuộn được, nhưng cỡ mặc định thì không được chụp lần nào, mà workflow vẫn đạt vì chỉ đếm số ảnh | Khi chụp thì cửa sổ giữ nguyên cỡ dù màn hình nhỏ. Ảnh nhỏ hơn cỡ phải chụp là lỗi | T7.3 |
 | F58 | GitHub có lúc không đủ máy Apple silicon: một job chờ 5 phút mới có máy, một job khác chờ 15 phút thì bị hủy mà chưa chạy gì, nên cả lượt bị báo là hỏng. Khác với treo: không mất gì, nhưng phải chạy lại | Chưa sửa. Cần tính tới nếu chuyển bản phát hành sang Apple silicon | T7.4 |
+| F59 | USB làm theo hướng dẫn của Dortania cho Linux có phân vùng OpenCore loại `0700` (Microsoft basic data), không phải EFI. App chỉ liệt kê phân vùng loại EFI, nên USB không hiện ra mà app không báo gì | Bạn đổi loại phân vùng sang `EF00` bằng `gdisk`, không format, thì app thấy USB. App chưa sửa: gặp USB như vậy vẫn không báo | Chưa có |
 
 ## Giai đoạn 0: Gỡ rủi ro
 
@@ -102,7 +103,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | 🟩 | T0.5 | `efi-safe` xin quyền admin bằng hộp thoại của macOS khi được app gọi | Có tuỳ chọn thì không gọi `sudo`. Bấm Cancel thì không ghi gì | Tại đây, CI | T0.3 |
 | 🟩 | T0.6 | App thử nghiệm hai nút: Copy và Write. Dùng xong bỏ, không theo TDD | Mở được trên macOS 26, log đúng | CI | T0.5 |
 | 🟩 | T0.7 | Test CI tự ghi lại lệnh đang treo trước khi hết giờ | Giả lập một lệnh treo, log phải nêu đúng tên lệnh | Tại đây, CI | |
-| ⬜ | T0.8 | **Bạn thử trên USB cứu hộ** bằng app thử nghiệm: chép, ghi một file thử, boot, khôi phục (xem quy tắc bên dưới) | USB boot được sau khi ghi và sau khi khôi phục | Bạn | T0.6 |
+| 🟨 | T0.8 | **Bạn thử trên USB cứu hộ** bằng app thử nghiệm: chép, ghi một file thử, boot, khôi phục (xem quy tắc bên dưới) | USB boot được sau khi ghi (**đạt** ngày 2026-12-26, bằng BaoEFI thay cho app thử nghiệm) và sau khi khôi phục (chưa có kết quả) | Bạn | T0.6 |
 
 **Quy tắc khi thử, vì bạn chỉ có một USB:**
 
@@ -218,7 +219,7 @@ Bạn duyệt cách sửa và phác thảo ngày 2026-12-24. Test viết trướ
 | 🟩 | T5.1 | Đóng gói `.app` kèm `efi-safe`, mtools và giấy phép GPL | Mở được trên macOS 26, chạy đúng khi đường dẫn có dấu cách | **CI** |
 | 🟩 | T5.6 | Workflow `app`: đóng gói để thử, tải từ Artifacts, không cần tag | Tải được app chạy được. Ô thử ghi chạy hết luồng trên ổ ảo | **CI** |
 | 🟨 | T5.2 | [Hướng dẫn](HUONG_DAN_APP.md) cài và dùng, gồm cách cho phép app không chữ ký | Bạn làm theo được | Bạn |
-| ⬜ | T5.3 | Thử trọn luồng trên USB cứu hộ, gồm cả Restore, theo quy tắc của T0.8 | USB boot được sau khi ghi và sau khi khôi phục | Bạn |
+| 🟨 | T5.3 | Thử trọn luồng trên USB cứu hộ, gồm cả Restore, theo quy tắc của T0.8 | USB boot được sau khi ghi (**đạt** ngày 2026-12-26) và sau khi khôi phục (chưa có kết quả) | Bạn |
 | ⬜ | T5.4 | Thử trên SSD, chỉ thay đổi nhỏ | Máy boot được | Bạn |
 | ⬜ | T5.5 | Khôi phục SSD từ Backup | Máy boot được, EFI giống hệt Backup | Bạn |
 
@@ -247,7 +248,7 @@ Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Inte
 | 🟩 | T7.3 | Chụp màn hình bằng bản cho Apple silicon (F57), thêm Edit và Review ở cửa sổ nhỏ nhất | Đủ 56 ảnh, đúng cỡ, bố cục giống ảnh từ máy Intel | **CI** |
 | 🟩 | T7.4 | Thử ghi trên ổ ảo bằng bản cho Apple silicon | `tests/app.sh` đạt, chạy cùng các test như trên máy Intel | **CI** |
 | 🟩 | T7.5 | Workflow `app` cũ vẫn chạy với script đã sửa | Đạt trên máy Intel, không thử ghi | **CI** |
-| ⬜ | T7.6 | Mở app từ workflow `app-arm` trên máy của bạn, không ghi gì | App mở được và liệt kê đúng ổ | Bạn |
+| 🟩 | T7.6 | Mở app từ workflow `app-arm` trên máy của bạn, không ghi gì | App mở được và liệt kê đúng ổ | Bạn |
 
 **Chỉ chuyển hẳn sang Apple silicon khi** T7.2, T7.3, T7.4 và T7.6 đều đạt. Vài lượt đạt chưa chứng minh được là hết treo: với tỉ lệ 6% cần khoảng 50 job liên tiếp không treo.
 
@@ -318,3 +319,6 @@ Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Inte
 | 2026-12-26 | Bạn cho sửa phần chụp hình (F57), không đụng tới app. Test viết trước cho script. Chương trình chụp được chạy thử tại đây với màn hình giả 1024 × 768: bỏ phần sửa đi thì ra đúng cỡ của lượt hỏng và lần này bị báo lỗi, có phần sửa thì đủ 56 ảnh đúng cỡ. Ảnh bị cắt ở mép màn hình cũng bị báo lỗi. Sửa thêm một test lúc đạt lúc hỏng: lệnh `shasum` giả thoát mà không đọc dữ liệu, `shasum` thật thì không như vậy. **Chưa chạy trên Mac** |
 | 2026-12-26 | Workflow `app-arm` (51898934848) và `screens` (51898934838) cho bản sửa F57: **đạt**, không treo. Đủ 56 ảnh trên cả hai loại máy, cùng kích thước. So từng ảnh giữa Apple silicon và Intel, và so 52 ảnh cũ với lượt trước: chỉ lệch rất nhẹ, nhiều nhất 0,23% điểm ảnh. Cửa sổ nhỏ nhất thật ra là 1018 × 584: Edit và Review cuộn được, hàng nút luôn hiện, không có chữ chồng hay bị cắt. Đến nay 4 job Apple silicon, chưa job nào treo, còn quá ít để kết luận |
 | 2026-12-26 | Bạn cho chạy bài thử ghi trên máy Apple silicon (`app-arm`, 51935721273), không cần merge trước. **Thử ghi đạt**: 484 test, danh sách test đã chạy và đã bỏ qua giống hệt lượt trên Intel (51742282615). Chép, sửa, ghi, khôi phục trên ổ ảo rồi so từng byte mất 77 giây, trên Intel mất 696 giây, chưa rõ vì sao nhanh hơn nhiều như vậy. Riêng test hỏi GitHub danh sách OpenCore mới thì không kết nối được. Test này vốn được phép hỏng vì GitHub giới hạn số lần hỏi. **Đóng gói đạt.** Job `screens` bị hủy sau 15 phút vì GitHub không có máy trống (F58), nên GitHub báo cả lượt là hỏng. Không chạy lại, vì ảnh đã đạt ở lượt trước. Đến nay 6 job Apple silicon đã chạy, chưa job nào treo |
+| 2026-12-26 | PR 5 đã merge vào `main` (eba9f88). Lượt `screens` trên `main` (51938366500) đạt. Workflow `app-arm` với ô thử ghi trên `main` (51959918664): lần đầu bị hủy sau 3 phút, khi job `screens` vẫn chưa được cấp máy. Chạy lại thì **đạt** cả 3 job: 484 test, có bản `BaoEFI-arm-trial-4-eba9f88` để tải tới 25/1/2027. Đến nay 9 job Apple silicon đã chạy trọn, chưa job nào treo |
+| 2026-12-26 | **Lần ghi đầu tiên lên ổ thật.** Bạn sửa EFI của USB cứu hộ bằng BaoEFI, không có lỗi, và USB vẫn boot vào macOS. Trước đó phải đổi loại phân vùng của USB (F59). Bản đã dùng là từ workflow `app-arm`, mở và liệt kê ổ được trên máy Intel của bạn (T7.6). Mục 9 của kế hoạch vẫn dặn không dùng bản này để ghi, vì bài thử ghi ở đó chạy bản cho Apple silicon. **Chưa có kết quả khôi phục USB rồi boot lại**, nên T0.8 và T5.3 chưa xong và SSD chưa được phép ghi |
+| 2026-12-27 | Thêm [SO_DO.md](SO_DO.md): sơ đồ tuần tự của một lần sửa EFI và lưu đồ của cả app (PR 6, đã merge). Đối chiếu file này với hiện trạng: bảng tiến độ chưa cộng R15 đến R23, đã sửa thành 24 |

@@ -1,6 +1,6 @@
 # Dùng app BaoEFI
 
-> **Chưa dùng app này để ghi lên SSD.** Chờ tới khi bài thử trên USB trong [THU_USB.md](THU_USB.md) đạt. Trước lúc đó bạn vẫn có thể chép EFI (chỉ đọc), chọn thư mục và xem các thay đổi.
+> **App đang được phát triển. Bạn tự chịu rủi ro khi dùng.** Ghi lỗi có thể làm máy không boot được. Đã thử ghi lên ổ ảo, một USB và SSD trong của một máy Hackintosh, ghi xong vẫn boot được. **Chưa thử khôi phục trên ổ thật**, mới thử trên ổ ảo. Trước lần ghi đầu tiên, hãy có sẵn USB cứu hộ boot được và chép một Backup sang ổ khác.
 
 Cần: Mac Intel, macOS 26, OpenCore từ 0.6.7. Nên có USB cứu hộ boot được.
 

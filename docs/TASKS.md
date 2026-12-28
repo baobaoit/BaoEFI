@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Trạng thái | **Đã duyệt** ngày 2026-12-24. Đã sửa 9 lỗi tìm được khi rà soát, thêm nút Refresh và khôi phục riêng `EFI/OC`: đạt toàn bộ trên CI. Ba lỗi giao diện thấy trong ảnh chụp đã sửa và xác nhận bằng ảnh mới. Review PR 1 thấy thêm 5 lỗi, đã sửa (F36 đến F40). T4.9 cần bạn thử VoiceOver và bàn phím. Thử trên USB thật (T0.8, T5.3): ghi xong USB vẫn boot được, còn chờ kết quả khôi phục rồi boot lại. Đã thêm thiết lập riêng của từng ổ (giai đoạn 6): giao diện đã xem qua ảnh, ghi và khôi phục đạt trên ổ ảo của macOS. Review PR 3 thấy 9 chỗ, đã sửa hết (F45 đến F54), 4 chỗ sau cùng sửa sau khi merge. Chưa thử ghi lên SSD thật |
-| Cập nhật | 2026-12-27 |
+| Trạng thái | **Đã duyệt** ngày 2026-12-24. Đã sửa 9 lỗi tìm được khi rà soát, thêm nút Refresh và khôi phục riêng `EFI/OC`: đạt toàn bộ trên CI. Ba lỗi giao diện thấy trong ảnh chụp đã sửa và xác nhận bằng ảnh mới. Review PR 1 thấy thêm 5 lỗi, đã sửa (F36 đến F40). T4.9 cần bạn thử VoiceOver và bàn phím. Thử trên USB thật (T0.8, T5.3): ghi xong USB vẫn boot được, còn chờ kết quả khôi phục rồi boot lại. Đã thêm thiết lập riêng của từng ổ (giai đoạn 6): giao diện đã xem qua ảnh, ghi và khôi phục đạt trên ổ ảo của macOS. Review PR 3 thấy 9 chỗ, đã sửa hết (F45 đến F54), 4 chỗ sau cùng sửa sau khi merge. Đã ghi lên SSD thật và máy vẫn boot được (T5.4). Chưa thử khôi phục trên ổ thật (T5.5) |
+| Cập nhật | 2026-12-28 |
 | Tài liệu liên quan | [PLAN.md](PLAN.md), [USER_STORIES.md](USER_STORIES.md), [SO_DO.md](SO_DO.md) |
 
 **Ký hiệu trạng thái:** ⬜ chưa làm · 🟥 Red · 🟨 Yellow · 🟩 Green, xong · ⛔ đang bị chặn
@@ -22,7 +22,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | 3. Infrastructure | 12 | 12 |
 | 4. Presentation | 9 | 8 |
 | Sửa sau khi rà soát | 24 | 24 |
-| 5. Đóng gói, thử thật | 6 | 2 |
+| 5. Đóng gói, thử thật | 6 | 3 |
 | 6. Thiết lập riêng của từng ổ | 7 | 7 |
 | 7. Build trên máy Apple silicon (thử nghiệm) | 6 | 5 |
 
@@ -112,7 +112,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 3. Chỉ ghi lên USB. Nếu USB không boot được, vào máy từ SSD và khôi phục USB từ backup.
 4. Chỉ khi USB đã boot lại được thì nó mới được coi là USB cứu hộ, và SSD mới được phép ghi (T5.4).
 
-**Cổng (đã đổi ngày 2026-12-24):** bạn chưa có máy và USB bên cạnh nên giai đoạn 3 đến 5 được làm trước. Nếu T0.8 cho thấy macOS không cho ghi thẳng vào EFI thật thì chỉ phần gọi `efi-safe` (T3.2) phải đổi. **Chưa đạt T0.8 thì chưa được dùng app để ghi lên SSD.**
+**Cổng (đã đổi ngày 2026-12-24):** bạn chưa có máy và USB bên cạnh nên giai đoạn 3 đến 5 được làm trước. Nếu T0.8 cho thấy macOS không cho ghi thẳng vào EFI thật thì chỉ phần gọi `efi-safe` (T3.2) phải đổi. **Chưa đạt T0.8 thì chưa được dùng app để ghi lên SSD.** Bạn đã ghi lên SSD (T5.4) khi phần khôi phục của T0.8 chưa thử.
 
 ## Giai đoạn 1: Domain
 
@@ -220,7 +220,7 @@ Bạn duyệt cách sửa và phác thảo ngày 2026-12-24. Test viết trướ
 | 🟩 | T5.6 | Workflow `app`: đóng gói để thử, tải từ Artifacts, không cần tag | Tải được app chạy được. Ô thử ghi chạy hết luồng trên ổ ảo | **CI** |
 | 🟨 | T5.2 | [Hướng dẫn](HUONG_DAN_APP.md) cài và dùng, gồm cách cho phép app không chữ ký | Bạn làm theo được | Bạn |
 | 🟨 | T5.3 | Thử trọn luồng trên USB cứu hộ, gồm cả Restore, theo quy tắc của T0.8 | USB boot được sau khi ghi (**đạt** ngày 2026-12-26) và sau khi khôi phục (chưa có kết quả) | Bạn |
-| ⬜ | T5.4 | Thử trên SSD, chỉ thay đổi nhỏ | Máy boot được | Bạn |
+| 🟩 | T5.4 | Thử trên SSD, chỉ thay đổi nhỏ | Máy boot được (**đạt**, bạn báo ngày 2026-12-28) | Bạn |
 | ⬜ | T5.5 | Khôi phục SSD từ Backup | Máy boot được, EFI giống hệt Backup | Bạn |
 
 ## Giai đoạn 6: Thiết lập riêng của từng ổ
@@ -322,3 +322,4 @@ Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Inte
 | 2026-12-26 | PR 5 đã merge vào `main` (eba9f88). Lượt `screens` trên `main` (51938366500) đạt. Workflow `app-arm` với ô thử ghi trên `main` (51959918664): lần đầu bị hủy sau 3 phút, khi job `screens` vẫn chưa được cấp máy. Chạy lại thì **đạt** cả 3 job: 484 test, có bản `BaoEFI-arm-trial-4-eba9f88` để tải tới 25/1/2027. Đến nay 9 job Apple silicon đã chạy trọn, chưa job nào treo |
 | 2026-12-26 | **Lần ghi đầu tiên lên ổ thật.** Bạn sửa EFI của USB cứu hộ bằng BaoEFI, không có lỗi, và USB vẫn boot vào macOS. Trước đó phải đổi loại phân vùng của USB (F59). Bản đã dùng là từ workflow `app-arm`, mở và liệt kê ổ được trên máy Intel của bạn (T7.6). Mục 9 của kế hoạch vẫn dặn không dùng bản này để ghi, vì bài thử ghi ở đó chạy bản cho Apple silicon. **Chưa có kết quả khôi phục USB rồi boot lại**, nên T0.8 và T5.3 chưa xong và SSD chưa được phép ghi |
 | 2026-12-27 | Thêm [SO_DO.md](SO_DO.md): sơ đồ tuần tự của một lần sửa EFI và lưu đồ của cả app (PR 6, đã merge). Đối chiếu file này với hiện trạng: bảng tiến độ chưa cộng R15 đến R23, đã sửa thành 24 |
+| 2026-12-28 | **Lần ghi đầu tiên lên SSD thật.** Bạn báo đã ghi lên SSD trong của máy Hackintosh bằng BaoEFI, và máy vẫn boot bình thường, nên T5.4 đạt. **Chưa thử Restore trên ổ thật nào**, nên T0.8, T5.3 và T5.5 chưa xong. Cảnh báo trong README và hướng dẫn đổi từ "chưa dùng để ghi lên SSD" thành "tự chịu rủi ro" |

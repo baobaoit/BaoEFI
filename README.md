@@ -93,22 +93,17 @@ Nothing is written to the drive before step 4. Just before writing, `efi-safe` c
 
 `efi-safe` and mtools are inside the app, so there is nothing else to install.
 
-### The command line only
+### The command line
 
-Download `mtools-<version>-macos-x86_64.tar.gz` from the same page, unpack it and add its `bin` folder to your `PATH`:
+If macOS blocks the tools from `mtools-<version>-macos-x86_64.tar.gz`, run:
 
 ```sh
-tar -xzf mtools-*-macos-x86_64.tar.gz
-export PATH="$PWD/$(ls -d mtools-*-macos-x86_64)/bin:$PATH"
+xattr -dr com.apple.quarantine mtools-*-macos-x86_64
 ```
-
-If macOS blocks the downloaded tools, run `xattr -dr com.apple.quarantine mtools-*-macos-x86_64`.
 
 You can also [build everything from source](#building-from-source).
 
 ## Usage
-
-### The app
 
 1. **Copy.** Select a drive and click **Copy to This Mac**.
 2. **Edit.** Choose the folder that contains your `config.plist`, with `Kexts`, `ACPI` and `Drivers` next to it. The app only reads this folder.
@@ -121,39 +116,6 @@ You can also [build everything from source](#building-from-source).
 </picture>
 
 To go back to an earlier state, click a backup in the sidebar.
-
-### The command line
-
-```sh
-efi-safe list                       # find the EFI partition, for example disk4s1
-efi-safe pull disk4s1 ~/efi-work    # copy it into a new folder
-
-IMG=~/efi-work/work.img
-mdir  -i $IMG ::/EFI                                  # list files
-mcopy -i $IMG ::/EFI/OC/config.plist .                # copy a file out
-mcopy -o -i $IMG config.plist ::/EFI/OC/config.plist  # copy it back in
-
-# To update a kext, delete the old one first so that no old files are left
-mdeltree -i $IMG ::/EFI/OC/Kexts/Lilu.kext
-mcopy -s -i $IMG Lilu.kext ::/EFI/OC/Kexts/
-
-efi-safe check ~/efi-work           # check the edited image
-efi-safe push  ~/efi-work --dry-run # preview the write
-efi-safe push  ~/efi-work           # write it, after you type the partition name
-```
-
-To undo a write, run `efi-safe restore ~/efi-work`. This restores the **whole** partition, including files of Windows.
-
-Add the folder that contains your `config.plist` to `check` or `push` to make sure the image matches it byte for byte:
-
-```sh
-efi-safe push ~/efi-work ~/Documents/OpenCore/OC
-```
-
-> [!IMPORTANT]
-> Unlike the app, the command line copies your `config.plist` as it is, including its serial numbers and `Misc → Debug → Target`. Do not replace a working file with one that has sample serial numbers.
-
-After a `push`, `pull` into a new folder before you edit again. Run `efi-safe --help` for all commands.
 
 ## Safety and known limits
 

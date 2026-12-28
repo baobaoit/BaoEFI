@@ -4,3 +4,24 @@ spike/out/
 efi-work*/
 *.img
 .build/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+.DocumentRevisions-V100
+
+# Windows and Linux
+Thumbs.db
+desktop.ini
+*~
+
+# Xcode
+xcuserdata/
+DerivedData/
+.swiftpm/

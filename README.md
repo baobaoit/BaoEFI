@@ -85,16 +85,17 @@ Nothing is written to the drive before step 4. Just before writing, `efi-safe` c
 
 ## Installation
 
-There is no release yet. Test builds are available from GitHub Actions; you need to be signed in to GitHub to download them.
+### The app
 
-1. Open the [`app` workflow](https://github.com/baobaoit/BaoEFI/actions/workflows/app.yml) and choose a recent run with a green check mark.
-2. Under **Artifacts**, download the file whose name starts with `BaoEFI-`. To write to a drive, use one that ends in `write-tested`. Do not write with builds named `BaoEFI-arm-trial`.
-3. Unzip until you see `BaoEFI.app`, then move it to **Applications**.
-4. Open the app. macOS blocks it because it is not signed with an Apple Developer account. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+1. Download `BaoEFI.zip` from the [Releases](https://github.com/baobaoit/BaoEFI/releases) page.
+2. Unzip it and move `BaoEFI.app` to **Applications**.
+3. Open the app. macOS blocks it because it is not signed with an Apple Developer account. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You need to do this once for each version.
 
-Builds are deleted after 30 days. If there is none, you can [build the app yourself](#building-from-source).
+`efi-safe` and mtools are inside the app, so there is nothing else to install.
 
-`efi-safe` and mtools are inside the app, so there is nothing else to install. For the command line only, download `mtools-macos-x86_64` from the same page and add its `bin` folder to your `PATH`:
+### The command line only
+
+Download `mtools-<version>-macos-x86_64.tar.gz` from the same page, unpack it and add its `bin` folder to your `PATH`:
 
 ```sh
 tar -xzf mtools-*-macos-x86_64.tar.gz
@@ -102,6 +103,8 @@ export PATH="$PWD/$(ls -d mtools-*-macos-x86_64)/bin:$PATH"
 ```
 
 If macOS blocks the downloaded tools, run `xattr -dr com.apple.quarantine mtools-*-macos-x86_64`.
+
+You can also [build everything from source](#building-from-source).
 
 ## Usage
 

@@ -46,10 +46,7 @@ The usual way to update OpenCore files is to mount the EFI partition and copy fi
 
 BaoEFI never mounts the EFI and never writes files to it through the FAT driver of macOS. It copies the whole partition to an image, edits the image with [GNU mtools](https://www.gnu.org/software/mtools/), and writes it back only when every check has passed.
 
-The project has two parts:
-
-- **BaoEFI**, a macOS app for updating `config.plist`, kexts, ACPI files and drivers.
-- **`efi-safe`**, the command-line tool that does the reading and writing. The app contains it, and you can also use it on its own.
+Use it to update `config.plist`, kexts, ACPI files and drivers.
 
 ## Features
 
@@ -60,7 +57,6 @@ The project has two parts:
 - **Verified writes.** The partition is read back and compared. If it differs, the original is put back.
 - **Drive-specific settings stay in place.** Serial numbers are kept from the drive unless you choose otherwise.
 - **Windows files are left alone.** Normal edits and restores only change `EFI/OC`.
-- **Dry runs.** Add `--dry-run` to any `efi-safe` command to see what it would do.
 
 ## How it works
 
@@ -73,7 +69,7 @@ flowchart LR
     write -->|differs| back["Original<br/>put back"]
 ```
 
-Nothing is written to the drive before step 4. Just before writing, `efi-safe` checks that the EFI has not changed since it was copied. The write runs in its own process, so it continues even if the app or the Terminal window is closed.
+Nothing is written to the drive before step 4. Just before writing, BaoEFI checks that the EFI has not changed since it was copied. The write runs in its own process, so it continues even if the app is closed.
 
 ## Requirements
 
@@ -85,23 +81,17 @@ Nothing is written to the drive before step 4. Just before writing, `efi-safe` c
 
 ## Installation
 
-### The app
-
 1. Download `BaoEFI.zip` from the [Releases](https://github.com/baobaoit/BaoEFI/releases) page.
 2. Unzip it and move `BaoEFI.app` to **Applications**.
 3. Open the app. macOS blocks it because it is not signed with an Apple Developer account. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You need to do this once for each version.
 
-`efi-safe` and mtools are inside the app, so there is nothing else to install.
-
-### The command line
-
-If macOS blocks the tools from `mtools-<version>-macos-x86_64.tar.gz`, run:
+If macOS still blocks the app, run this in Terminal:
 
 ```sh
-xattr -dr com.apple.quarantine mtools-*-macos-x86_64
+xattr -dr com.apple.quarantine /Applications/BaoEFI.app
 ```
 
-You can also [build everything from source](#building-from-source).
+There is nothing else to install. You can also [build the app from source](#building-from-source).
 
 ## Usage
 
@@ -124,8 +114,7 @@ To go back to an earlier state, click a backup in the sidebar.
 - **Keep a backup on another drive** before your first write.
 - **Do not mount the EFI between copying and writing.** Mounting can change it, and the write is then refused.
 - **OpenCore itself is not updated.** The app does not touch `OpenCore.efi`, `Tools` or `Resources`.
-- **`efi-safe` does not run `ocvalidate`.** The app does. On the command line, run it yourself.
-- **macOS may refuse the write** with `Operation not permitted`. `efi-safe` does not try to get around this.
+- **macOS may refuse the write** with `Operation not permitted`. BaoEFI does not try to get around this.
 
 ## FAQ
 
@@ -139,12 +128,6 @@ Do not restart the computer. Click **Restore Backup Now…**.
 <summary><b>My computer does not boot after a write. How do I recover?</b></summary>
 
 Start macOS with your bootable USB drive, open BaoEFI, select the drive, and restore the latest backup that worked.
-
-If the app does not open, use Terminal. Type the line below, add a space, drag the backup folder into the window and press Return. This restores the whole partition.
-
-```sh
-"/Applications/BaoEFI.app/Contents/Resources/bin/efi-safe" restore
-```
 </details>
 
 <details>
@@ -172,11 +155,11 @@ You need an Intel Mac with macOS 26 and the Xcode Command Line Tools with Swift 
 ```sh
 git clone https://github.com/baobaoit/BaoEFI.git
 cd BaoEFI
-scripts/build.sh                                    # mtools and efi-safe
+scripts/build.sh                                    # the bundled tools
 scripts/build-app.sh dist/mtools-*-macos-x86_64     # the app
 ```
 
-The results are `dist/mtools-<version>-macos-x86_64.tar.gz` and `dist/BaoEFI.zip`.
+The result is `dist/BaoEFI.zip`.
 
 ### Tests
 
@@ -184,7 +167,7 @@ The results are `dist/mtools-<version>-macos-x86_64.tar.gz` and `dist/BaoEFI.zip
 |---|---|---|
 | `tests/all.sh` | Linux x86_64, with root access | Everything that does not need a Mac |
 | `tests/app.sh <mtools bin folder>` | macOS | The app, with a full write and restore on a virtual disk |
-| `tests/e2e.sh <mtools bin folder> <group>` | A Mac used only for testing | `efi-safe`, on a virtual disk |
+| `tests/e2e.sh <mtools bin folder> <group>` | A Mac used only for testing | Reading, writing and restoring, on a virtual disk |
 
 The comments at the top of each script list what it needs. Do not run the `dialog` and `quit` groups of `tests/e2e.sh` on your own Mac: they create a temporary administrator account and leave it there.
 
@@ -205,7 +188,7 @@ The detailed documents are in Vietnamese for now:
 
 ## Contributing
 
-Bug reports and ideas are welcome in [Issues](https://github.com/baobaoit/BaoEFI/issues). Please include your versions of macOS, OpenCore and BaoEFI, and what the app or `efi-safe` said.
+Bug reports and ideas are welcome in [Issues](https://github.com/baobaoit/BaoEFI/issues). Please include your versions of macOS, OpenCore and BaoEFI, and what the app said.
 
 **Remove serial numbers before you post anything**, and never attach a backup or an EFI image.
 
@@ -226,6 +209,6 @@ BaoEFI is an independent project and is not affiliated with Acidanthera or Apple
 
 ## License
 
-BaoEFI and `efi-safe` are available under the [MIT License](LICENSE).
+BaoEFI is available under the [MIT License](LICENSE).
 
 The downloads also contain GNU mtools as separate programs. mtools is licensed under the GNU General Public License, version 3 or later; its license text is included in each download.

@@ -1,5 +1,6 @@
 # Makes the app, to download and try it without a tag or a release.
-# Started by hand: Actions > app > Run workflow. release.yml builds the finished product with the same job.
+# Started by hand: Actions > app > Run workflow. release.yml used this job before app-arm.yml, and can go
+# back to it: change only the file name after "uses".
 # It does not run the tests that work without a Mac: run tests/all.sh before every push.
 name: app
 on:

@@ -1,7 +1,8 @@
-# A trial: makes the app for Intel Macs on a Mac with Apple silicon, because GitHub will give up its
-# Intel Macs and they often hang (docs/TASKS.md, F55). app.yml, screens.yml and release.yml still use
-# Intel. Do not write to a USB drive or an SSD with the app from here: what is tested on the virtual
-# disk is the same code, but built for Apple silicon.
+# Makes the app for Intel Macs on a Mac with Apple silicon, because GitHub will give up its Intel Macs
+# and they often hang (docs/TASKS.md, F55). release.yml builds the finished product with the job
+# "package". app.yml and screens.yml still use Intel.
+# Started by hand, it makes a trial. Do not write to a USB drive or an SSD with a trial: what is tested
+# on the virtual disk is the same code, but built for Apple silicon.
 # Started by hand: Actions > app-arm > Run workflow.
 name: app-arm
 on:
@@ -17,6 +18,12 @@ on:
       - .github/workflows/app-arm.yml
       - App/Sources/BaoEFIScreens/**
       - tests/screens.sh
+  workflow_call:   # the same input and the same files as app.yml, so that release.yml can go back to it
+    inputs:
+      tag:
+        description: The tag of the release, such as v0.1.0
+        type: string
+        required: true
 permissions:
   contents: read
 env:
@@ -48,6 +55,20 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Choose the version
+        id: product
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=${TAG#v}
+          name=BaoEFI-$version-${GITHUB_SHA:0:7}
+          if [ -z "$version" ]; then
+            version=0.0.0   # not a number that app.yml has given to another app
+            name=BaoEFI-arm-trial-$GITHUB_RUN_NUMBER-${GITHUB_SHA:0:7}
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "$name"
       - name: Programs for Intel can run
         timeout-minutes: 1
         run: arch -x86_64 /usr/bin/true
@@ -58,13 +79,10 @@ jobs:
         timeout-minutes: 15
         run: scripts/build-app.sh dist/mtools-*-x86_64
         env:
-          BAOEFI_VERSION: 0.0.0   # not a number that app.yml has given to another app
+          BAOEFI_VERSION: ${{ steps.product.outputs.version }}
       - name: Open it from a folder with a space in its name
         timeout-minutes: 5
         run: tests/open-app.sh dist/BaoEFI.zip
-      - name: Choose the name
-        id: product
-        run: echo "name=BaoEFI-arm-trial-$GITHUB_RUN_NUMBER-${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
       # Last, so that there is nothing to download unless every step has passed.
       - uses: actions/upload-artifact@v4
         with:
@@ -80,6 +98,7 @@ jobs:
           retention-days: 30
 
   screens:   # drawn by an app that is built for Apple silicon, with made-up data
+    if: ${{ !inputs.tag }}   # a release must not fail because there is no Mac free for this (F58)
     runs-on: macos-26
     timeout-minutes: 20
     steps:

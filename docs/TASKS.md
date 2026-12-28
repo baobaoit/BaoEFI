@@ -24,7 +24,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | Sửa sau khi rà soát | 24 | 24 |
 | 5. Đóng gói, thử thật | 6 | 3 |
 | 6. Thiết lập riêng của từng ổ | 7 | 7 |
-| 7. Build trên máy Apple silicon (thử nghiệm) | 6 | 5 |
+| 7. Build trên máy Apple silicon | 7 | 6 |
 
 ## Điều phát hiện khi chia task
 
@@ -89,7 +89,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | F55 | 8 trên 129 job `macos-26-intel` của repo này bị treo: giới hạn của bước và của script đều không chạy, mất log. [Dự án khác báo cùng triệu chứng](https://github.com/actions/runner-images/issues/15596) ngày 2026-12-25: 7 trên 435 job Intel, 0 trên 1350 job Apple silicon. GitHub chưa trả lời, **chưa biết nguyên nhân** | Thử chạy trên máy Apple silicon. Khi cả máy treo thì chỉ giới hạn của job dừng được, và trễ khoảng 5 phút | T7.2, T7.3 |
 | F56 | Trên máy Apple silicon, `build-app.sh` đóng gói ra app không chạy được trên máy Intel mà không báo gì | Luôn build cho Intel, và từ chối đóng gói nếu có file nào không phải chỉ dành cho Intel | T7.1 |
 | F57 | Màn hình của máy Apple silicon trên GitHub nhỏ hơn máy Intel, nên macOS co cửa sổ lại: rộng khoảng 1024 thay vì 1160, cao khoảng 677 thay vì 760. App vẫn cuộn được, nhưng cỡ mặc định thì không được chụp lần nào, mà workflow vẫn đạt vì chỉ đếm số ảnh | Khi chụp thì cửa sổ giữ nguyên cỡ dù màn hình nhỏ. Ảnh nhỏ hơn cỡ phải chụp là lỗi | T7.3 |
-| F58 | GitHub có lúc không đủ máy Apple silicon: một job chờ 5 phút mới có máy, một job khác chờ 15 phút thì bị hủy mà chưa chạy gì, nên cả lượt bị báo là hỏng. Khác với treo: không mất gì, nhưng phải chạy lại | Chưa sửa. Cần tính tới nếu chuyển bản phát hành sang Apple silicon | T7.4 |
+| F58 | GitHub có lúc không đủ máy Apple silicon: một job chờ 5 phút mới có máy, một job khác chờ 15 phút thì bị hủy mà chưa chạy gì, nên cả lượt bị báo là hỏng. Khác với treo: không mất gì, nhưng phải chạy lại | `release` không chạy job `screens`, nên chỉ cần một máy Mac. Nếu máy đó không được cấp thì chưa có bản nháp nào, chỉ cần chạy lại | T7.4, T7.7 |
 | F59 | USB làm theo hướng dẫn của Dortania cho Linux có phân vùng OpenCore loại `0700` (Microsoft basic data), không phải EFI. App chỉ liệt kê phân vùng loại EFI, nên USB không hiện ra mà app không báo gì | Bạn đổi loại phân vùng sang `EF00` bằng `gdisk`, không format, thì app thấy USB. App chưa sửa: gặp USB như vậy vẫn không báo | Chưa có |
 
 ## Giai đoạn 0: Gỡ rủi ro
@@ -237,18 +237,19 @@ Bạn duyệt thiết kế và phác thảo ngày 2026-12-25. Làm trước T5.3
 | 🟩 | T6.6 | Màn hình SwiftUI, thêm 8 màn hình mẫu | Xem từng ảnh, Light và Dark, cả khi cửa sổ hẹp nhất | **CI** (`screens`) |
 | 🟩 | T6.7 | Trọn luồng trên ổ ảo của Mac | Ổ ảo theo luật SSD: ghi và khôi phục xong `Target` là 3, serial còn nguyên. Tại đây còn chạy với công cụ thật và lệnh macOS giả, cho cả USB và SSD | **CI** (`app`, có ô thử ghi) |
 
-## Giai đoạn 7: Build trên máy Apple silicon (thử nghiệm)
+## Giai đoạn 7: Build trên máy Apple silicon
 
-Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Intel. Các workflow cũ giữ nguyên trong lúc thử.
+Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Intel. Các workflow cũ giữ nguyên trong lúc thử. Từ 2026-12-28, `release` chuyển sang `app-arm` (T7.7), `app` và `screens` vẫn dùng Intel.
 
 | | ID | Việc | Cách kiểm tra | Chạy ở |
 |---|---|---|---|---|
 | 🟩 | T7.1 | Script build cho kiến trúc được chọn, và kiểm tra lại từng file chạy | Test viết trước: máy giả là Apple silicon, app cho Apple silicon hoặc universal thì không được đóng gói | Tại đây |
-| 🟨 | T7.2 | Workflow `app-arm`: đóng gói app và mtools cho Intel | Mọi file chạy là x86_64, chỉ dùng thư viện của macOS, mở và thoát được qua Rosetta. So với bản `0.0.6` build trên Intel từ cùng code | **CI** |
+| 🟩 | T7.2 | Workflow `app-arm`: đóng gói app và mtools cho Intel | Mọi file chạy là x86_64, chỉ dùng thư viện của macOS, mở và thoát được qua Rosetta. So với bản `0.0.7` build trên Intel từ cùng code | **CI** |
 | 🟩 | T7.3 | Chụp màn hình bằng bản cho Apple silicon (F57), thêm Edit và Review ở cửa sổ nhỏ nhất | Đủ 56 ảnh, đúng cỡ, bố cục giống ảnh từ máy Intel | **CI** |
 | 🟩 | T7.4 | Thử ghi trên ổ ảo bằng bản cho Apple silicon | `tests/app.sh` đạt, chạy cùng các test như trên máy Intel | **CI** |
 | 🟩 | T7.5 | Workflow `app` cũ vẫn chạy với script đã sửa | Đạt trên máy Intel, không thử ghi | **CI** |
 | 🟩 | T7.6 | Mở app từ workflow `app-arm` trên máy của bạn, không ghi gì | App mở được và liệt kê đúng ổ | Bạn |
+| 🟨 | T7.7 | `release` build bằng `app-arm` | Lượt chạy thử trên nhánh đạt: đóng gói xong, job `draft` có chạy và thấy đủ file, không tạo bản nháp | **CI** |
 
 **Chỉ chuyển hẳn sang Apple silicon khi** T7.2, T7.3, T7.4 và T7.6 đều đạt. Vài lượt đạt chưa chứng minh được là hết treo: với tỉ lệ 6% cần khoảng 50 job liên tiếp không treo.
 
@@ -323,3 +324,4 @@ Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Inte
 | 2026-12-26 | **Lần ghi đầu tiên lên ổ thật.** Bạn sửa EFI của USB cứu hộ bằng BaoEFI, không có lỗi, và USB vẫn boot vào macOS. Trước đó phải đổi loại phân vùng của USB (F59). Bản đã dùng là từ workflow `app-arm`, mở và liệt kê ổ được trên máy Intel của bạn (T7.6). Mục 9 của kế hoạch vẫn dặn không dùng bản này để ghi, vì bài thử ghi ở đó chạy bản cho Apple silicon. **Chưa có kết quả khôi phục USB rồi boot lại**, nên T0.8 và T5.3 chưa xong và SSD chưa được phép ghi |
 | 2026-12-27 | Thêm [SO_DO.md](SO_DO.md): sơ đồ tuần tự của một lần sửa EFI và lưu đồ của cả app (PR 6, đã merge). Đối chiếu file này với hiện trạng: bảng tiến độ chưa cộng R15 đến R23, đã sửa thành 24 |
 | 2026-12-28 | **Lần ghi đầu tiên lên SSD thật.** Bạn báo đã ghi lên SSD trong của máy Hackintosh bằng BaoEFI, và máy vẫn boot bình thường, nên T5.4 đạt. **Chưa thử Restore trên ổ thật nào**, nên T0.8, T5.3 và T5.5 chưa xong. Cảnh báo trong README và hướng dẫn đổi từ "chưa dùng để ghi lên SSD" thành "tự chịu rủi ro" |
+| 2026-12-28 | Theo yêu cầu của bạn, `release` build bằng `app-arm` thay cho `app` (T7.7). Trước đó so hai bản build từ cùng commit e18b1c0, trên Intel (51896964476) và Apple silicon (51896966736): cùng danh sách file, cùng thư viện (đều của macOS), cùng phiên bản macOS tối thiểu, và **mọi phần mã máy, dữ liệu của app và mtools giống nhau từng byte**. Chỉ khác số phiên bản, mã nhận dạng bản build và chữ ký, nên T7.2 đạt. Mới có 9 job Apple silicon chạy trọn, chưa đủ 50 để nói là hết treo, nên giữ `app` để quay lại khi cần. **Chưa chạy trên GitHub** |

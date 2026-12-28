@@ -1,4 +1,4 @@
-# build-mtools-mac-intel
+# BaoEFI
 
 Build [GNU mtools](https://www.gnu.org/software/mtools/) cho Mac Intel (x86_64), kèm `efi-safe`: công cụ sửa phân vùng EFI thông qua image thay vì mount rồi ghi trực tiếp.
 
@@ -105,7 +105,7 @@ Dry run không biết được EFI trên SSD có thay đổi kể từ lúc `pul
 
 ## Đóng gói app để thử
 
-Mở [workflow `app`](https://github.com/baobaoit/build-mtools-mac-intel/actions/workflows/app.yml), bấm **Run workflow**, rồi tải app trong mục **Artifacts** của lượt chạy. Không cần tag. Chi tiết: [HUONG_DAN_APP.md](docs/HUONG_DAN_APP.md).
+Mở [workflow `app`](https://github.com/baobaoit/BaoEFI/actions/workflows/app.yml), bấm **Run workflow**, rồi tải app trong mục **Artifacts** của lượt chạy. Không cần tag. Chi tiết: [HUONG_DAN_APP.md](docs/HUONG_DAN_APP.md).
 
 ## Phát hành
 

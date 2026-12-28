@@ -1,20 +1,25 @@
 # Makes the finished product. Runs only for a tag such as v0.2.0. Numbers only, because
 # macOS wants the version of an app that way.
 # It does not run the tests: tests/all.sh has to pass before the tag is made.
+# A change to this file on another branch is a rehearsal: everything except the release itself.
 name: release
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    branches-ignore: [main]
+    paths: [.github/workflows/release.yml]   # GitHub does not look at this for a tag
 permissions:
   contents: read
 jobs:
   build:
-    uses: ./.github/workflows/app.yml   # so that a release is built like the app that was tried before
+    uses: ./.github/workflows/app-arm.yml   # if it cannot be used: app.yml makes the same files on an Intel Mac
     with:
-      tag: ${{ github.ref_name }}
+      tag: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
   # A draft is visible only to those who may change this repository, until one of them publishes it.
   draft:
     needs: build
+    # Said out loud, because GitHub may skip a job if one before it was skipped, as write-test is here.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -23,6 +28,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true   # everything that the build made, in this folder
-      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "BaoEFI ${GITHUB_REF_NAME#v}" --generate-notes BaoEFI.zip mtools-*
+      - name: Every file is there and mtools is complete
+        run: |
+          ls -l BaoEFI.zip mtools-*.tar.gz
+          unzip -tq BaoEFI.zip
+          sha256sum -c mtools-*.sha256
+      - name: Make the draft
+        if: github.ref_type == 'tag'
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "BaoEFI ${GITHUB_REF_NAME#v}" --generate-notes BaoEFI.zip mtools-*
         env:
           GH_TOKEN: ${{ github.token }}

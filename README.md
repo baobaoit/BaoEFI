@@ -20,8 +20,8 @@ Back up, edit a copy, check it, write it back, verify every byte.
 </div>
 
 > [!WARNING]
-> **BaoEFI is in development. Do not use it to write to your internal SSD yet.**
-> Writing has been tested on virtual disks and on one real USB drive, which still booted afterwards. Restoring a real drive and writing to a real SSD have not been tested. Copying an EFI and reviewing changes only read from the drive.
+> **BaoEFI is in development. Use it at your own risk.**
+> A failed write can leave your computer unable to boot. Writing has been tested on virtual disks, on one USB drive and on the internal SSD of one Hackintosh, so your hardware may behave differently. Before your first write, prepare a USB drive that can boot the computer and keep a backup on another drive.
 
 ## Contents
 
@@ -88,7 +88,7 @@ Nothing is written to the drive before step 4. Just before writing, `efi-safe` c
 There is no release yet. Test builds are available from GitHub Actions; you need to be signed in to GitHub to download them.
 
 1. Open the [`app` workflow](https://github.com/baobaoit/BaoEFI/actions/workflows/app.yml) and choose a recent run with a green check mark.
-2. Under **Artifacts**, download the file whose name starts with `BaoEFI-`. To write to a USB drive, use one that ends in `write-tested`. Do not write with builds named `BaoEFI-arm-trial`.
+2. Under **Artifacts**, download the file whose name starts with `BaoEFI-`. To write to a drive, use one that ends in `write-tested`. Do not write with builds named `BaoEFI-arm-trial`.
 3. Unzip until you see `BaoEFI.app`, then move it to **Applications**.
 4. Open the app. macOS blocks it because it is not signed with an Apple Developer account. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 

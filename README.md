@@ -21,7 +21,7 @@ Back up, edit a copy, check it, write it back, verify every byte.
 
 > [!WARNING]
 > **BaoEFI is in development. Use it at your own risk.**
-> A failed write can leave your computer unable to boot. Writing has been tested on virtual disks, on one USB drive and on the internal SSD of one Hackintosh, so your hardware may behave differently. Before your first write, prepare a USB drive that can boot the computer and keep a backup on another drive.
+> A failed write can leave your computer unable to boot. Writing has been tested on virtual disks, on one USB drive and on the internal SSD of one Hackintosh, so your hardware may behave differently. **Restoring a real drive has not been tested yet**, only virtual disks. Before your first write, prepare a USB drive that can boot the computer and keep a backup on another drive.
 
 ## Contents
 

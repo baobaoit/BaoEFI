@@ -1,118 +1,266 @@
+<div align="center">
+
 # BaoEFI
 
-Build [GNU mtools](https://www.gnu.org/software/mtools/) cho Mac Intel (x86_64), kèm `efi-safe`: công cụ sửa phân vùng EFI thông qua image thay vì mount rồi ghi trực tiếp.
+**Edit the EFI partition of an OpenCore Mac without mounting it.**
 
-## Cách hoạt động
+Back up, edit a copy, check it, write it back, verify every byte.
 
-1. `pull`: unmount EFI, đọc toàn bộ phân vùng hai lần và so khớp, rồi tạo `original.img` (bản sao lưu) và `work.img` (bản để sửa).
-2. Bạn sửa `work.img` bằng mtools. SSD không bị đụng tới.
-3. `push`: chỉ ghi khi mọi kiểm tra đều đạt, sau đó đọc lại và đối chiếu SHA-256. Nếu sai, tự ghi lại bản gốc.
+[![Platform: macOS 26](https://img.shields.io/badge/macOS-26-black?logo=apple)](#requirements)
+[![Architecture: Intel x86_64](https://img.shields.io/badge/Intel-x86__64-0071C5?logo=intel)](#requirements)
+[![Swift 6.2](https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white)](App/Package.swift)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal)](https://paypal.me/baobaoit)
 
-Việc ghi, đối chiếu và khôi phục chạy trong một tiến trình riêng, chỉ hỏi mật khẩu một lần. Nếu cửa sổ Terminal bị đóng giữa chừng, tiến trình này vẫn chạy đến hết. Kết quả nằm trong `efi-safe.log` ở thư mục làm việc, dòng cuối là `finished` khi đã xong.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.png">
+  <img src="docs/images/review-light.png" width="800" alt="The Review step of BaoEFI: the files that will change, the destination drive, and what happens during the write">
+</picture>
 
-`push` từ chối ghi nếu: phân vùng không phải loại EFI, UUID hoặc kích thước không khớp, `fsck_msdos` báo lỗi, trong `EFI/OC` có file rỗng (kext, `.efi`, `.aml`; file rỗng trong `ACPI`, `Drivers`, `Tools` mà `config.plist` không nhắc tới thì chỉ cảnh báo; file nằm ngoài `EFI/OC`, ví dụ của Windows, không được xét), `config.plist` sai cú pháp, máy không đủ chỗ trống, có hai ổ trùng UUID (ổ nhân bản), hoặc EFI đã thay đổi kể từ lúc `pull`.
+</div>
 
-Ngay trước khi ghi, `efi-safe` ép bản sao lưu và log xuống hẳn ổ đĩa. Vì vậy sau khi mất điện, log không có dòng `@ writing` nghĩa là chưa ghi gì. `efi-safe` luôn dùng lệnh có sẵn của macOS trước, kể cả khi máy có cài lệnh trùng tên từ Homebrew.
+> [!WARNING]
+> **BaoEFI is in development. Do not use it to write to your internal SSD yet.**
+> Writing has been tested on virtual disks and on one real USB drive, which still booted afterwards. Restoring a real drive and writing to a real SSD have not been tested. Copying an EFI and reviewing changes only read from the drive.
 
-### Không dùng Finder, `cp` hay driver FAT của macOS
+## Contents
 
-| Việc | Công cụ | Đụng tới driver FAT của macOS? |
-|---|---|---|
-| Đọc/ghi phân vùng EFI | `dd` trên `/dev/rdiskNsM` (thiết bị thô, EFI đã unmount) | Không |
-| Đọc/sửa file trong image | mtools | Không |
-| Kiểm tra image | `fsck_msdos -n` (chỉ đọc, chạy trên file image) | Không |
+- [Why BaoEFI?](#why-baoefi)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Safety and known limits](#safety-and-known-limits)
+- [FAQ](#faq)
+- [Building from source](#building-from-source)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Support the project](#support-the-project)
+- [Credits](#credits)
+- [License](#license)
 
-`efi-safe` không bao giờ mount EFI. Nếu EFI đang được mount sẵn (bởi bạn, OCAT, Hackintool...) thì nó unmount trước khi đọc. Lần unmount đó buộc phải qua driver của macOS, nên hãy tránh mount EFI ngay từ đầu.
+## Why BaoEFI?
 
-## App BaoEFI
+The usual way to update OpenCore files is to mount the EFI partition and copy files in Finder. This project started after that went wrong: a kext on the EFI was empty after unmounting. You only notice a problem like that when the computer no longer boots.
 
-Giao diện đồ hoạ cho `efi-safe`, dành cho OpenCore trên macOS 26. App đang được phát triển và **chưa nên dùng để ghi lên SSD**. Xem [hướng dẫn](docs/HUONG_DAN_APP.md) và [tiến độ](docs/TASKS.md).
+BaoEFI never mounts the EFI and never writes files to it through the FAT driver of macOS. It copies the whole partition to an image, edits the image with [GNU mtools](https://www.gnu.org/software/mtools/), and writes it back only when every check has passed.
 
-## Cài đặt
+The project has two parts:
 
-Lấy file `.tar.gz` từ Releases, hoặc tự build (cần Xcode Command Line Tools):
+- **BaoEFI**, a macOS app for updating `config.plist`, kexts, ACPI files and drivers.
+- **`efi-safe`**, the command-line tool that does the reading and writing. The app contains it, and you can also use it on its own.
 
-```sh
-scripts/build.sh
+## Features
+
+- **Automatic backups.** Every edit starts with a full copy of the partition, read twice and compared. Backups are never deleted automatically.
+- **Review before writing.** See which files will be added, updated or removed, including kext versions.
+- **Checks that block bad writes.** Empty or damaged files, kexts that do not match `config.plist`, sample serial numbers, a full partition and more.
+- **The right `ocvalidate`.** The app detects your OpenCore version and downloads the matching validator.
+- **Verified writes.** The partition is read back and compared. If it differs, the original is put back.
+- **Drive-specific settings stay in place.** Serial numbers are kept from the drive unless you choose otherwise.
+- **Windows files are left alone.** Normal edits and restores only change `EFI/OC`.
+- **Dry runs.** Add `--dry-run` to any `efi-safe` command to see what it would do.
+
+## How it works
+
+```mermaid
+flowchart LR
+    copy["1. Copy<br/>read the EFI twice,<br/>save a backup"] --> edit["2. Edit<br/>apply your folder<br/>to a copy"]
+    edit --> review["3. Review<br/>run the checks,<br/>show the changes"]
+    review --> write["4. Write<br/>write, read back,<br/>compare"]
+    write -->|matches| done["Done"]
+    write -->|differs| back["Original<br/>put back"]
 ```
 
-Sau đó giải nén và thêm vào `PATH`:
+Nothing is written to the drive before step 4. Just before writing, `efi-safe` checks that the EFI has not changed since it was copied. The write runs in its own process, so it continues even if the app or the Terminal window is closed.
+
+## Requirements
+
+- A computer with an Intel (x86_64) processor
+- macOS 26
+- An official release of OpenCore, 0.6.7 or later, without Vault or your own Secure Boot signature
+- An EFI partition on a GPT drive
+- Strongly recommended: a USB drive that you know can boot the computer
+
+## Installation
+
+There is no release yet. Test builds are available from GitHub Actions; you need to be signed in to GitHub to download them.
+
+1. Open the [`app` workflow](https://github.com/baobaoit/BaoEFI/actions/workflows/app.yml) and choose a recent run with a green check mark.
+2. Under **Artifacts**, download the file whose name starts with `BaoEFI-`. To write to a USB drive, use one that ends in `write-tested`. Do not write with builds named `BaoEFI-arm-trial`.
+3. Unzip until you see `BaoEFI.app`, then move it to **Applications**.
+4. Open the app. macOS blocks it because it is not signed with an Apple Developer account. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+Builds are deleted after 30 days. If there is none, you can [build the app yourself](#building-from-source).
+
+`efi-safe` and mtools are inside the app, so there is nothing else to install. For the command line only, download `mtools-macos-x86_64` from the same page and add its `bin` folder to your `PATH`:
 
 ```sh
 tar -xzf mtools-*-macos-x86_64.tar.gz
 export PATH="$PWD/$(ls -d mtools-*-macos-x86_64)/bin:$PATH"
 ```
 
-Nếu macOS chặn file tải bằng trình duyệt: `xattr -dr com.apple.quarantine mtools-*-macos-x86_64`
+If macOS blocks the downloaded tools, run `xattr -dr com.apple.quarantine mtools-*-macos-x86_64`.
 
-## Sử dụng
+## Usage
+
+### The app
+
+1. **Copy.** Select a drive and click **Copy to This Mac**.
+2. **Edit.** Choose the folder that contains your `config.plist`, with `Kexts`, `ACPI` and `Drivers` next to it. The app only reads this folder.
+3. **Review.** Look through the changes. If a check fails, the app explains how to fix it.
+4. **Write.** Click **Write to …** and enter your password. Do not turn off the computer or unplug the drive.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/edit-dark.png">
+  <img src="docs/images/edit-light.png" width="800" alt="The Edit step of BaoEFI: the files on the EFI compared with those in your folder, and the list of checks">
+</picture>
+
+To go back to an earlier state, click a backup in the sidebar.
+
+### The command line
 
 ```sh
-efi-safe list                       # tìm phân vùng EFI, ví dụ disk0s1
-efi-safe pull disk0s1 ~/efi-work    # thư mục phải chưa tồn tại
+efi-safe list                       # find the EFI partition, for example disk4s1
+efi-safe pull disk4s1 ~/efi-work    # copy it into a new folder
 
 IMG=~/efi-work/work.img
-mdir  -i $IMG ::/EFI                                  # liệt kê
-mcopy -i $IMG ::/EFI/OC/config.plist .                # chép ra
-mcopy -o -i $IMG config.plist ::/EFI/OC/config.plist  # chép vào, ghi đè
+mdir  -i $IMG ::/EFI                                  # list files
+mcopy -i $IMG ::/EFI/OC/config.plist .                # copy a file out
+mcopy -o -i $IMG config.plist ::/EFI/OC/config.plist  # copy it back in
 
-# Cập nhật kext: xoá bản cũ trước để không lẫn file cũ và mới
+# To update a kext, delete the old one first so that no old files are left
 mdeltree -i $IMG ::/EFI/OC/Kexts/Lilu.kext
 mcopy -s -i $IMG Lilu.kext ::/EFI/OC/Kexts/
 
-mdel  -i $IMG ::/EFI/old.efi                          # xoá file
-
-efi-safe check ~/efi-work           # kiểm tra image
-efi-safe push  ~/efi-work           # ghi lại, phải gõ tên phân vùng để xác nhận
+efi-safe check ~/efi-work           # check the edited image
+efi-safe push  ~/efi-work --dry-run # preview the write
+efi-safe push  ~/efi-work           # write it, after you type the partition name
 ```
 
-Nên thêm thư mục chứa `config.plist` của bạn vào `check` và `push`. Khi đó `efi-safe` so từng byte `config.plist`, `Kexts`, `ACPI`, `Drivers` trong image với thư mục, và từ chối ghi nếu có file bị cắt cụt, thiếu, hoặc sót lại từ kext bản cũ:
+To undo a write, run `efi-safe restore ~/efi-work`. This restores the **whole** partition, including files of Windows.
+
+Add the folder that contains your `config.plist` to `check` or `push` to make sure the image matches it byte for byte:
 
 ```sh
 efi-safe push ~/efi-work ~/Documents/OpenCore/OC
 ```
 
-**Cẩn thận với `config.plist`:** cách này chép nguyên file của bạn vào EFI, gồm cả serial và `Misc → Debug → Target`. Nếu file của bạn có serial mẫu hoặc `Target` là 65, EFI sẽ mất serial thật và OpenCore sẽ ghi file log mỗi lần boot. App BaoEFI tự giữ các mục này theo từng ổ, xem [hướng dẫn](docs/HUONG_DAN_APP.md#thiết-lập-riêng-của-từng-ổ).
+> [!IMPORTANT]
+> Unlike the app, the command line copies your `config.plist` as it is, including its serial numbers and `Misc → Debug → Target`. Do not replace a working file with one that has sample serial numbers.
 
-Quay về bản gốc: `efi-safe restore ~/efi-work`
+After a `push`, `pull` into a new folder before you edit again. Run `efi-safe --help` for all commands.
 
-`restore` ghi lại **cả phân vùng EFI**, gồm cả file của Windows. App BaoEFI có thêm cách chỉ khôi phục `EFI/OC`.
+## Safety and known limits
 
-Sau khi `push`, muốn sửa tiếp thì `pull` lại vào thư mục mới.
+- **Losing power during a write can still damage the EFI.** BaoEFI makes the risky moment short, but cannot remove it. Keep the computer plugged in and a bootable USB drive nearby.
+- **Backups contain your serial numbers.** Never upload a backup, an image or your real `config.plist`.
+- **Keep a backup on another drive** before your first write.
+- **Do not mount the EFI between copying and writing.** Mounting can change it, and the write is then refused.
+- **OpenCore itself is not updated.** The app does not touch `OpenCore.efi`, `Tools` or `Resources`.
+- **`efi-safe` does not run `ocvalidate`.** The app does. On the command line, run it yourself.
+- **macOS may refuse the write** with `Operation not permitted`. `efi-safe` does not try to get around this.
 
-### Xem trước với `--dry-run`
+## FAQ
 
-Thêm `--dry-run` (hoặc `-n`) vào bất kỳ lệnh nào để xem nó sẽ làm gì:
+<details>
+<summary><b>The app says the EFI is damaged. What now?</b></summary>
+
+Do not restart the computer. Click **Restore Backup Now…**.
+</details>
+
+<details>
+<summary><b>My computer does not boot after a write. How do I recover?</b></summary>
+
+Start macOS with your bootable USB drive, open BaoEFI, select the drive, and restore the latest backup that worked.
+
+If the app does not open, use Terminal. Type the line below, add a space, drag the backup folder into the window and press Return. This restores the whole partition.
 
 ```sh
-efi-safe pull disk0s1 ~/efi-work --dry-run
-efi-safe push ~/efi-work --dry-run
+"/Applications/BaoEFI.app/Contents/Resources/bin/efi-safe" restore
+```
+</details>
+
+<details>
+<summary><b>Where are my backups?</b></summary>
+
+In `~/Library/Application Support/BaoEFI/Backups`. Each one is about the size of the EFI partition, often 200 MB. Click **…** next to a backup in the app to export or delete it.
+</details>
+
+<details>
+<summary><b>Does it change the files of Windows?</b></summary>
+
+Normal edits and restores only change `EFI/OC`. Restoring the whole partition also returns the files of Windows to their state in the backup. The app asks before it does that, unless an earlier write was interrupted or failed: then **Restore Backup Now…** always restores the whole partition.
+</details>
+
+<details>
+<summary><b>Does the app see my password?</b></summary>
+
+No. macOS shows the password dialog and does not pass the password to the app.
+</details>
+
+## Building from source
+
+You need an Intel Mac with macOS 26 and the Xcode Command Line Tools with Swift 6.2 or later.
+
+```sh
+git clone https://github.com/baobaoit/BaoEFI.git
+cd BaoEFI
+scripts/build.sh                                    # mtools and efi-safe
+scripts/build-app.sh dist/mtools-*-macos-x86_64     # the app
 ```
 
-Dry run in từng bước kèm lệnh thật, không hỏi mật khẩu, không unmount, không ghi vào EFI hay thư mục làm việc. `push --dry-run` còn kiểm tra `work.img` và liệt kê file được thêm (`+`), sửa (`~`), xoá (`-`).
+The results are `dist/mtools-<version>-macos-x86_64.tar.gz` and `dist/BaoEFI.zip`.
 
-Dry run không biết được EFI trên SSD có thay đổi kể từ lúc `pull` hay không, và macOS có cho phép ghi hay không, vì hai việc này cần quyền quản trị.
+### Tests
 
-## Giới hạn cần biết
+| Command | Where | What it tests |
+|---|---|---|
+| `tests/all.sh` | Linux x86_64, with root access | Everything that does not need a Mac |
+| `tests/app.sh <mtools bin folder>` | macOS | The app, with a full write and restore on a virtual disk |
+| `tests/e2e.sh <mtools bin folder> <group>` | A Mac used only for testing | `efi-safe`, on a virtual disk |
 
-- **Mất điện khi đang `push` vẫn có thể làm hỏng EFI.** Cách này thu hẹp thời gian rủi ro, không loại bỏ hoàn toàn. Hãy cắm sạc và không để máy ngủ.
-- Chép `original.img` ra ổ khác, và có sẵn USB boot được, trước lần `push` đầu tiên.
-- Không mount EFI giữa `pull` và `push`: việc mount có thể làm thay đổi phân vùng, khi đó `push` sẽ từ chối.
-- Công cụ không kiểm tra cấu hình có đúng với OpenCore hay không. Hãy chạy thêm `ocvalidate` với `config.plist`.
-- Image chứa số serial/SMBIOS trong `config.plist`. Đừng đưa lên mạng.
-- Nếu macOS báo `Operation not permitted`, quyền ghi thẳng vào ổ đang bị chặn. `efi-safe` không tìm cách vượt qua.
-- Mới kiểm thử trên ổ ảo của macOS 26 Intel, chưa kiểm thử trên SSD trong của máy thật.
+The comments at the top of each script list what it needs. Do not run the `dialog` and `quit` groups of `tests/e2e.sh` on your own Mac: they create a temporary administrator account and leave it there.
 
-## Đóng gói app để thử
+### Releasing
 
-Mở [workflow `app`](https://github.com/baobaoit/BaoEFI/actions/workflows/app.yml), bấm **Run workflow**, rồi tải app trong mục **Artifacts** của lượt chạy. Không cần tag. Chi tiết: [HUONG_DAN_APP.md](docs/HUONG_DAN_APP.md).
+1. Run `tests/all.sh`. GitHub does not run it for you.
+2. Push a tag such as `v0.1.0`. GitHub Actions builds everything and creates a draft release.
+3. Download the draft, try it, then click **Publish**.
 
-## Phát hành
+## Documentation
 
-1. Chạy `tests/all.sh` trên Linux. GitHub không chạy test, nên bước này là bắt buộc.
-2. Push tag dạng `v0.1.0` (cách đánh số: [PLAN.md](docs/PLAN.md), mục 9). GitHub Actions build mtools và app BaoEFI giống hệt workflow `app`, rồi tạo một bản nháp trong Releases.
-3. Tải bản nháp về thử, rồi bấm **Publish**.
+The detailed documents are in Vietnamese for now:
 
-Test cần máy Mac không tự chạy. Sau khi sửa phần đọc hoặc ghi EFI, hãy chạy workflow `app` với ô thử ghi được bật: nó chạy `tests/app.sh` trên một ổ ảo. `tests/e2e.sh` thử kỹ hơn, cần chạy trên một máy Mac không dùng cho việc khác.
+- [User guide](docs/HUONG_DAN_APP.md)
+- [Diagrams](docs/SO_DO.md)
+- [Design and plan](docs/PLAN.md)
+- [Progress](docs/TASKS.md)
 
-mtools dùng giấy phép GPL-3.0-or-later, xem `COPYING` trong gói tải về.
+## Contributing
+
+Bug reports and ideas are welcome in [Issues](https://github.com/baobaoit/BaoEFI/issues). Please include your versions of macOS, OpenCore and BaoEFI, and what the app or `efi-safe` said.
+
+**Remove serial numbers before you post anything**, and never attach a backup or an EFI image.
+
+For code changes, please open an issue first. Run `tests/all.sh` before you send a pull request.
+
+## Support the project
+
+BaoEFI is free. If it is useful to you, you can support its development:
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate_with-PayPal-00457C?style=for-the-badge&logo=paypal)](https://paypal.me/baobaoit)
+
+## Credits
+
+- [GNU mtools](https://www.gnu.org/software/mtools/), which reads and edits the EFI image
+- [OpenCore](https://github.com/acidanthera/OpenCorePkg) by Acidanthera, and its `ocvalidate`
+
+BaoEFI is an independent project and is not affiliated with Acidanthera or Apple.
+
+## License
+
+BaoEFI and `efi-safe` are available under the [MIT License](LICENSE).
+
+The downloads also contain GNU mtools as separate programs. mtools is licensed under the GNU General Public License, version 3 or later; its license text is included in each download.

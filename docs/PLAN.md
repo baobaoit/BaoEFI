@@ -31,7 +31,7 @@ Cập nhật `config.plist`, kext, ACPI và driver của OpenCore trên phân v�
 | D13 | Code viết theo Red, Yellow, Green (mục 5) |
 | D14 | Không cần Xcode trên máy bạn: app là Swift Package trong thư mục `App/`, file `.app` được build trên máy Mac của GitHub |
 | D15 | App không bao giờ thấy mật khẩu của bạn: hộp thoại hỏi mật khẩu là của macOS |
-| D16 | App tên là **BaoEFI**: "Bao" từ `baobaoit`, và cũng là "bảo" trong bảo vệ, bảo toàn. Lệnh `efi-safe` giữ nguyên tên. "EFI Safe Spike" là app thử nghiệm, làm nhanh rồi bỏ, chỉ để trả lời câu hỏi của T0.8 |
+| D16 | App tên là **BaoEFI**: "Bao" là từ `baobaoit`. Lệnh `efi-safe` giữ nguyên tên. "EFI Safe Spike" là app thử nghiệm, làm nhanh rồi bỏ, chỉ để trả lời câu hỏi của T0.8 |
 | D17 | Chỉ `EFI/OC` là việc của app. File ngoài `EFI/OC` không bị xét, không bị cảnh báo và không bao giờ bị sửa. Trước khi ghi, app chỉ đọc để chắc chắn chúng còn nguyên |
 | D18 | Khôi phục mặc định chỉ thay `EFI/OC`. Chỉ khi cả phân vùng hỏng mới khôi phục cả phân vùng, và phải hỏi lại (mục 4) |
 | D19 | Backup, bản xuất ra và log được ép xuống hẳn ổ đĩa. Backup không có mặt trong danh sách khi chưa ép xong |

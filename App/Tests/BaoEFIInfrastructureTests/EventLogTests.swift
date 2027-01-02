@@ -58,13 +58,26 @@ struct EventLogTests {
 
     @Test("The home folder is never named, because people send their log to others", arguments: [
         ("/Users/bao/OC", "~/OC"), ("in /Users/bao", "in ~"), ("/Users/bao/a, /Users/bao/b", "~/a, ~/b"),
-        ("/Users/baobab/OC", "/Users/baobab/OC"), ("/Users/bao.old", "/Users/bao.old"), ("/Volumes/USB", "/Volumes/USB"),
+        ("/Users/baobab/OC", "/Users/baobab/OC"), ("/Users/bao.old", "/Users/bao.old"), ("/Users/bao2", "/Users/bao2"), ("/Users/bao-old", "/Users/bao-old"), ("/Users/bao_old", "/Users/bao_old"),
+        ("/Volumes/USB", "/Volumes/USB"),
     ])
     func home(text: String, expected: String) throws {
         defer { clean() }
         let entry = log().add(LogEvent(.app, text, details: [text]))
         #expect(entry.event.text == expected)
         #expect(entry.event.details == [expected])
+    }
+
+    @Test("The app itself leaves out the home folder of the person who uses it")
+    func realHome() {
+        defer { clean() }
+        #expect(EventLogFile(folders: folders).add(LogEvent(.app, "\(NSHomeDirectory())/OC")).event.text == "~/OC")
+    }
+
+    @Test("Without a home folder of its own, a text stays as it is", arguments: ["/", ""])
+    func noHome(home: String) {
+        defer { clean() }
+        #expect(log(home: home).add(LogEvent(.app, "/ and /Volumes")).event.text == "/ and /Volumes")
     }
 
     @Test("A full file is kept once, so the log never takes more than twice the limit")
@@ -76,8 +89,42 @@ struct EventLogTests {
         #expect(sizes.allSatisfy { $0 > 0 && $0 <= 500 }, "\(sizes)")
         let texts = await self.log().earlier().map(\.event.text)
         #expect(texts.last == "event 100")
+        let inNewFile = try String(contentsOf: folders.events, encoding: .utf8).split(separator: "\n").count
+        #expect(texts.count > inNewFile, "The old file is read too")
         #expect(texts == ((101 - texts.count)...100).map { "event \($0)" })
         #expect(await log.earlier() == [])
+    }
+
+    @Test("A file may be filled to the limit, but not beyond it", arguments: [(0, false), (-1, true)])
+    func exactLimit(difference: Int, startsNewFile: Bool) throws {
+        defer { clean() }
+        _ = log().add(LogEvent(.app, "event"))
+        let size = try Data(contentsOf: folders.events).count
+        _ = log(limit: size * 2 + difference).add(LogEvent(.app, "event"))
+        #expect(FileManager.default.fileExists(atPath: folders.oldEvents.path) == startsNewFile)
+    }
+
+    @Test("The limit of the app is 1 MB")
+    func realLimit() {
+        defer { clean() }
+        let log = EventLogFile(folders: folders), text = String(repeating: "x", count: 499_000)
+        for (count, isFull) in [(1, false), (2, false), (3, true)] {
+            _ = log.add(LogEvent(.app, text))
+            #expect(FileManager.default.fileExists(atPath: folders.oldEvents.path) == isFull, "\(count)")
+        }
+    }
+
+    @Test("An event that could not be written does not hide an earlier one")
+    func failedOnce() async throws {
+        defer { clean() }
+        let old = log().add(LogEvent(.app, "old")), second = log(), elsewhere = folder.appending(path: "elsewhere")
+        try FileManager.default.moveItem(at: folders.root, to: elsewhere)
+        try Data().write(to: folders.root)
+        _ = second.add(LogEvent(.app, "lost"))
+        try FileManager.default.removeItem(at: folders.root)
+        try FileManager.default.moveItem(at: elsewhere, to: folders.root)
+        _ = second.add(LogEvent(.app, "new"))
+        #expect(await second.earlier() == [old])
     }
 
     @Test("Lines that are damaged or not from this app are left out")

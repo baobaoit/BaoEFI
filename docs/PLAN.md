@@ -3,14 +3,16 @@
 | | |
 |---|---|
 | Trạng thái | **Đã duyệt** ngày 2026-12-24 |
-| Cập nhật | 2026-12-26 |
+| Cập nhật | 2027-01-02. Phần nâng cấp OpenCore (D29 đến D34) đã chốt, **chưa có trong app** |
 | Tài liệu liên quan | [USER_STORIES.md](USER_STORIES.md), [TASKS.md](TASKS.md) |
 
 ## 1. Mục tiêu
 
 Cập nhật `config.plist`, kext, ACPI và driver của OpenCore trên phân vùng EFI mà không mount EFI, và không để lại EFI hỏng khi có lỗi.
 
-**Không làm trong bản đầu:** sửa nội dung `config.plist` (trừ các thiết lập riêng của từng ổ ở mục 4), nâng cấp OpenCore, tự tải kext, hỗ trợ Vault, USB định dạng MBR, phát hành cho người khác.
+**Không làm trong bản đầu:** sửa nội dung `config.plist` (trừ các thiết lập riêng của từng ổ ở mục 4), tự tải kext, hỗ trợ Vault, USB định dạng MBR, phát hành cho người khác.
+
+**Thêm sau bản đầu:** chép `OpenCore.efi` từ thư mục của bạn để nâng cấp OpenCore trên ổ. App vẫn không tự tải bộ OpenCore về để cài, và không tự thêm key vào `config.plist`.
 
 ## 2. Những gì đã chốt
 
@@ -20,7 +22,7 @@ Cập nhật `config.plist`, kext, ACPI và driver của OpenCore trên phân v�
 | D2 | Không mount EFI, không dùng Finder, `cp` hay driver FAT của macOS |
 | D3 | Luồng 4 bước: Copy, Edit, Review, Write |
 | D4 | Bước Edit: chọn thư mục chứa `config.plist`. App chỉ đọc thư mục này |
-| D5 | Chép `config.plist`, `Kexts`, `ACPI`, `Drivers`. Bỏ qua `OpenCore.efi`, `Tools`, `Resources` |
+| D5 | Chép `config.plist`, `Kexts`, `ACPI`, `Drivers`. Bỏ qua `Tools`. `OpenCore.efi` và `Resources` chỉ được chép khi bạn chọn nâng cấp (D29, D32) |
 | D6 | `config.plist` quyết định kext nào được chép, giữ, xoá hay chặn (mục 4) |
 | D7 | ACPI và Drivers: chỉ chép file được khai báo, bỏ qua file thừa, không xoá gì trên EFI |
 | D8 | Tự nhận diện phiên bản OpenCore từ `OpenCore.efi`, tự tải `ocvalidate` đúng phiên bản. Không có danh sách để chọn |
@@ -44,6 +46,12 @@ Cập nhật `config.plist`, kext, ACPI và driver của OpenCore trên phân v�
 | D26 | App và mtools để tải luôn chỉ dành cho Intel (x86_64), kể cả khi được build trên máy Apple silicon. Bản cho Apple silicon chỉ dùng để chụp ảnh và chạy test trên GitHub, không cho tải |
 | D27 | Icon: hai thanh ổ đĩa giống hệt nhau, chồng lệch. Thanh mờ phía sau là bản gốc, thanh trước là bản copy, phần vàng là phân vùng EFI, dấu tích là đã kiểm tra. Nền lam. Kích thước theo dãy 89, 144, 233, 377, 610 trên khung 1024. Bản vẽ nằm ở `App/Icon/BaoEFI.icon` (định dạng Icon Composer), macOS tự vẽ bản tối, trong suốt và nhuộm màu. Chỉ Xcode đóng gói được icon, nên máy chỉ có Command Line Tools thì build ra app không có icon |
 | D28 | App ghi lại mọi việc nó làm vào `app.log`, xem được ở cửa sổ **Window → Log** (⌥⌘L). Không bao giờ có số serial. Tên thư mục người dùng được thay bằng `~`. Đầy 1 MB thì giữ lại một file cũ. Không dùng biểu tượng thường trực trên thanh menu, vì app chỉ mở khi cần |
+| D29 | `OpenCore.efi` trong thư mục khác trên ổ thì bạn được chọn **Keep from EFI** hoặc **Use folder**. Mặc định luôn là Keep. Chỉ nhận bản chính thức, mới hơn, hoặc cùng phiên bản nhưng khác RELEASE/DEBUG. Không hạ cấp, muốn lùi thì khôi phục Backup. Ổ phải đang dùng từ 1.0.0 trở lên |
+| D30 | Mọi kiểm tra theo phiên bản OpenCore **sẽ nằm trên ổ sau khi ghi**, không theo bản đang có |
+| D31 | Khi nâng cấp, driver đi kèm OpenCore đang bật mà lệch phiên bản thì **chặn ghi**. Chỉ lệch RELEASE/DEBUG thì cảnh báo |
+| D32 | Khi nâng cấp và có dùng OpenCanopy, app thêm file `Resources` còn **thiếu** trên ổ. File đã có thì giữ nguyên, kể cả khi khác thư mục |
+| D33 | `config.plist` thiếu key thì app báo rõ để bạn tự sửa. App không tự thêm key |
+| D34 | Trước khi ghi bản nâng cấp, app nhắc thử USB trước và nói rõ nó không kiểm tra được máy có boot hay kext có hợp không. Không bắt buộc, vì app không biết USB đã boot được hay chưa |
 
 ## 3. Kiến trúc (Domain-Driven Design)
 
@@ -77,6 +85,7 @@ Mũi tên phụ thuộc luôn hướng vào Domain. Domain và Application khai 
 | Change Plan | Danh sách thay đổi: Replace, Update, Add, Remove, Keep, Unchanged, Blocked |
 | Check Report | Kết quả mọi kiểm tra. Có một lỗi là không được ghi |
 | Edit Session | Một lần làm việc, từ Copy đến Write, trên một phân vùng |
+| OpenCore Choice | Bạn chọn giữ `OpenCore.efi` trên ổ hay lấy bản trong thư mục |
 | Drive Settings | Các thiết lập trong `config.plist` thuộc về ổ, và mỗi thiết lập lấy từ đâu |
 
 ### Luật bất biến (mỗi luật phải có test)
@@ -87,6 +96,8 @@ Mũi tên phụ thuộc luôn hướng vào Domain. Domain và Application khai 
 4. Edit Session chỉ ghi được vào đúng phân vùng đã chép ra.
 5. Sau khi ghi xong, Edit Session kết thúc. Muốn sửa tiếp phải Copy lại.
 6. Ổ đổi cách nối (từ USB sang kiểu khác, hoặc ngược lại) sau khi Copy thì không ghi được, vì luật đã khác.
+7. Không thể ghi `OpenCore.efi` khác trên ổ nếu bạn chưa chọn nâng cấp.
+8. Để Keep mà thư mục không có `OpenCore.efi`, hoặc có bản giống trên ổ, thì những gì được ghi và những gì bị chặn giống hệt khi chưa có tính năng này. Chỉ thông báo rõ hơn và có thêm cảnh báo.
 
 ## 4. Luật thay đổi file
 
@@ -153,6 +164,66 @@ Chỉ xét file trong `EFI/OC`. File rỗng ở nơi khác, ví dụ `EFI/BOOT` 
 | `ROM` ghi bằng `<string>`, không phải `OEM` | Coi là không đọc được, vì OpenCore cũng bỏ qua |
 | SSD mà bản sắp ghi có `Target` khác 3 | **Blocked**. Đây là lớp kiểm tra thứ hai, bình thường không xảy ra |
 
+**Nâng cấp OpenCore**
+
+| `OpenCore.efi` trong thư mục | Kết quả |
+|---|---|
+| Không có, hoặc giống trên ổ | Không có gì để chọn |
+| Bản chính thức, mới hơn | Cho chọn, mặc định Keep |
+| Cùng phiên bản, khác RELEASE/DEBUG | Cho chọn, mặc định Keep |
+| Cũ hơn | Không cho chọn, nhắc dùng Backup |
+| Không nhận ra, kể cả bản tự build hoặc đã ký | Không cho chọn, có nút **Check for New Releases** ngay ở bước Edit |
+| Rỗng, hỏng, là symlink, hoặc không đọc được | Không cho chọn, nêu lý do. Phần còn lại của thư mục vẫn dùng được |
+| Ổ đang dùng bản trước 1.0.0 | Không cho chọn. Nhiều key đã bị đổi hoặc bỏ |
+
+- Bấm Reload thì vẫn giữ lựa chọn nâng cấp nếu `OpenCore.efi` trong thư mục không đổi. File đó đổi thì trở về Keep. Các thiết lập riêng của ổ vẫn trở về mặc định như trước.
+- Để Keep mà thư mục có bản mới hơn, và `ocvalidate` hoặc `OpenRuntime.efi` báo lỗi: lời khuyên đầu tiên là chọn **Use folder**, không phải bỏ key mới hay tìm driver cũ.
+- Chọn nâng cấp thì app tải `ocvalidate` của bản mới nếu chưa có. Không tải được thì chặn ghi và cho thử lại.
+- `OpenCore.efi` được ghi cùng lúc với driver, kext và `config.plist`. Ghi xong thì phiên bản hiện cạnh tên ổ được cập nhật.
+- App vẫn không đụng tới `Tools` và `EFI/BOOT/BOOTx64.efi`.
+
+Driver đi kèm OpenCore được nhận theo tên file trong gói chính thức. `HfsPlus.efi` và driver khác không có trong gói thì không xét. App so driver trên bản sắp ghi, nên driver được giữ lại từ ổ cũng bị xét.
+
+| Driver đi kèm đang bật | Khi nâng cấp | Khi không nâng cấp |
+|---|---|---|
+| `OpenRuntime.efi` sai phiên bản | **Blocked** | **Blocked**, như trước |
+| Driver khác sai phiên bản, hoặc không phải bản chính thức | **Blocked** | Cảnh báo |
+| Đúng phiên bản, khác RELEASE/DEBUG | Cảnh báo | Cảnh báo |
+
+Phải chặn vì OpenCore không tự phát hiện hết. Ví dụ 1.0.8 thêm `IsCdrom` vào giữa dữ liệu của mục boot mà không đổi số giao thức, nên `OpenCanopy.efi` 1.0.7 vẫn được nạp và đọc lệch một ô.
+
+`Resources` chỉ được xét khi nâng cấp, `OpenCanopy.efi` đang bật và `PickerMode` là `External`. Chỉ xét `Font`, `Image`, `Label`, theo bộ hình mà `PickerVariant` chỉ tới.
+
+| File trong `Resources` | Kết quả |
+|---|---|
+| Ổ không có, thư mục có | Add |
+| Hai bên khác nhau | Giữ bản trên ổ, có ghi chú |
+| Thiếu file bắt buộc ở cả hai bên, và app biết bản này cần gì | **Blocked**, nêu tên file. Ví dụ từ 1.0.9 OpenCanopy cần `CapsLock.icns` |
+| Bản OpenCore mới hơn danh sách mà app biết | Cảnh báo là chưa kiểm tra được |
+
+**Key thiếu hoặc thừa trong `config.plist`**
+
+Áp dụng cho mọi lần kiểm tra, không chỉ khi nâng cấp. Mọi trường hợp dưới đây đều **chặn ghi**.
+
+| `ocvalidate` báo | App hiện gì |
+|---|---|
+| Thiếu key mà app biết | Gộp các lỗi cùng key thành một mục: đường dẫn đầy đủ, giá trị mặc định, đoạn XML và nút **Copy**. `HideVerbose` thì nêu tên từng driver còn thiếu |
+| Thiếu key mà app chưa biết | Tên key và mục chứa nó. Không đoán giá trị, nhắc xem `Configuration.pdf` của bản đó |
+| Thiếu cả một mục lớn | Tên mục, nhắc lấy từ `Sample.plist` của bản đó và xem lại từng giá trị |
+| Key mà bản này không dùng | Tên key và mục chứa nó |
+| Lỗi khác | Nguyên văn như trước |
+
+- `ocvalidate` chỉ nêu tên mục trong cùng. Tên như `Quirks` có ở `ACPI`, `Booter`, `Kernel` và `UEFI`, nên với key chưa biết thì app liệt kê mọi vị trí có thể, không chọn bừa một chỗ.
+- Giá trị mặc định lấy từ mã nguồn OpenCore, không lấy từ `Sample.plist`. Hai nơi có thể khác nhau, ví dụ `HideVerbose` trong `Sample.plist` có driver là `true`.
+
+| Từ bản | Key | Mặc định |
+|---|---|---|
+| 1.0.2 | `UEFI → Unload` | Danh sách rỗng |
+| 1.0.4 | `Booter → Quirks → ClearTaskSwitchBit` | `false` |
+| 1.0.8 | `UEFI → Drivers → HideVerbose`, ở từng driver | `false` |
+| 1.0.9 | `PlatformInfo → Generic → DeviceColors` | Dữ liệu rỗng |
+| 1.0.9 | `UEFI → AppleInput → SimpleTextInputEx` | `Disabled` |
+
 **Khôi phục**
 
 | Tình trạng EFI hiện tại | Kết quả |
@@ -173,7 +244,7 @@ File trong Backup được ghi lại đúng như lúc sao lưu, kể cả khi c�
 
 Đọc `config.plist` trong Backup bị lỗi thì khác với Backup không có `config.plist`: khôi phục `EFI/OC` thì dừng, chưa ghi gì, và nêu lỗi. Đã ghi xong cả phân vùng thì báo là không đọc được `Target`.
 
-**Kiểm tra bắt buộc trước khi ghi:** hệ thống file sạch, file khớp từng byte với thư mục (`config.plist` khớp trừ các thiết lập riêng của ổ), không có file rỗng hay plist hỏng, mọi kext, ACPI, driver, tool được khai báo đều tồn tại, `OpenRuntime.efi` cùng phiên bản OpenCore, Vault tắt, không có serial mẫu, `Target` hợp với ổ, `ocvalidate` không báo lỗi.
+**Kiểm tra bắt buộc trước khi ghi:** hệ thống file sạch, file khớp từng byte với thư mục (`config.plist` khớp trừ các thiết lập riêng của ổ), không có file rỗng hay plist hỏng, mọi kext, ACPI, driver, tool được khai báo đều tồn tại, `OpenRuntime.efi` cùng phiên bản OpenCore sẽ nằm trên ổ (khi nâng cấp thì mọi driver đi kèm đang bật, và `Resources` đủ file), Vault tắt, không có serial mẫu, `Target` hợp với ổ, `ocvalidate` không báo lỗi.
 
 ## 5. Cách viết code
 
@@ -234,6 +305,8 @@ Giai đoạn 0 đứng đầu vì nếu macOS không cho app ghi vào EFI thì c
 | Mất điện lúc ghi | Không loại bỏ được. Có backup và USB cứu hộ |
 | Tắt app khi hộp thoại mật khẩu còn mở, rồi mới nhập mật khẩu | Ngay trước khi ghi, `efi-safe` kiểm tra app còn mở. Không còn thì không ghi. Đã bắt đầu ghi thì luôn ghi đến hết |
 | OpenCore ra bản mới | App tải gói chính thức mới và tính mã băm để nhận diện |
+| Nâng cấp OpenCore qua mọi kiểm tra mà máy vẫn không boot | Không loại bỏ được. App nhắc thử USB trước. Backup có cả `OpenCore.efi` cũ, nhưng máy không boot thì cần USB cứu hộ hoặc máy khác để khôi phục |
+| OpenCore thêm key hoặc icon bắt buộc mà app chưa biết | Key lạ: app vẫn chặn và nêu tên, chỉ thiếu giá trị gợi ý. Icon lạ: chỉ cảnh báo được. Mỗi bản OpenCore mới cần xem lại hai danh sách này |
 
 ## 8. Một task được coi là xong khi
 
@@ -303,3 +376,5 @@ Giai đoạn 0 đứng đầu vì nếu macOS không cho app ghi vào EFI thì c
 | Q20 | Ổ ngoài không phải USB | Giống SSD trong máy |
 | Q21 | `SystemUUID` trống hoặc là `OEM` | Cho qua |
 | Q22 | Thay runner Intel bằng gì | Thử runner Apple silicon trước, giữ nguyên các workflow cũ. Build hai bản riêng, không làm bản universal. Chỉ bản x86_64 được cho tải. Từ 2026-12-28, `release` dùng `app-arm` |
+| Q23 | Nâng cấp OpenCore bằng cách nào | Chọn chép `OpenCore.efi` từ thư mục, mặc định không chép. Không để app tự tải cả bộ |
+| Q24 | App có tự thêm key thiếu không | Không. App báo rõ, bạn tự sửa, để giữ đúng mục đích của app |

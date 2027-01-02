@@ -46,8 +46,8 @@ public struct LogWindow: View {
     private func table(_ rows: [LogBook.Row]) -> some View {
         Table(rows, selection: $selection) {
             TableColumn("") { LevelSymbol(level: $0.entry.event.level) }.width(18)
-            TableColumn("Time") { Text($0.entry.time.logText).monospacedDigit().foregroundStyle(.secondary) }.width(min: 70, ideal: 120)
-            TableColumn("Area") { Text($0.entry.event.area.rawValue).foregroundStyle(.secondary) }.width(min: 60, ideal: 80)
+            TableColumn("Time") { Text($0.entry.time.logText).monospacedDigit().foregroundStyle(.secondary) }.width(min: 70, ideal: 150, max: 160)
+            TableColumn("Area") { Text($0.entry.event.area.rawValue).foregroundStyle(.secondary) }.width(min: 60, ideal: 76, max: 90)
             TableColumn("Message") { Text($0.entry.event.text).lineLimit(1).truncationMode(.tail) }
         }
         .overlay {

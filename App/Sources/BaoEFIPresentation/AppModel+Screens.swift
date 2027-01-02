@@ -149,3 +149,10 @@ extension AppModel {
         public var note: Note? { scope == .openCore && canRestore && target == .cannotChange ? .targetCannotChange : nil }
     }
 }
+
+extension AppModel.Writing {
+    init(_ write: PendingWrite) {
+        let kind: Kind = switch write.kind { case .edit: .edit; case .restoreOpenCore: .restoreOpenCore; case .restore: .restore }
+        self.init(backup: write.backup, kind: kind, setsTarget: write.setsTarget)
+    }
+}

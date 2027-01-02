@@ -31,7 +31,7 @@ Cập nhật `config.plist`, kext, ACPI và driver của OpenCore trên phân v�
 | D13 | Code viết theo Red, Yellow, Green (mục 5) |
 | D14 | Không cần Xcode trên máy bạn: app là Swift Package trong thư mục `App/`, file `.app` được build trên máy Mac của GitHub |
 | D15 | App không bao giờ thấy mật khẩu của bạn: hộp thoại hỏi mật khẩu là của macOS |
-| D16 | App tên là **BaoEFI**: "Bao" từ `baobaoit`, và cũng là "bảo" trong bảo vệ, bảo toàn. Lệnh `efi-safe` giữ nguyên tên. "EFI Safe Spike" là app thử nghiệm, làm nhanh rồi bỏ, chỉ để trả lời câu hỏi của T0.8 |
+| D16 | App tên là **BaoEFI**: "Bao" là từ `baobaoit`. Lệnh `efi-safe` giữ nguyên tên. "EFI Safe Spike" là app thử nghiệm, làm nhanh rồi bỏ, chỉ để trả lời câu hỏi của T0.8 |
 | D17 | Chỉ `EFI/OC` là việc của app. File ngoài `EFI/OC` không bị xét, không bị cảnh báo và không bao giờ bị sửa. Trước khi ghi, app chỉ đọc để chắc chắn chúng còn nguyên |
 | D18 | Khôi phục mặc định chỉ thay `EFI/OC`. Chỉ khi cả phân vùng hỏng mới khôi phục cả phân vùng, và phải hỏi lại (mục 4) |
 | D19 | Backup, bản xuất ra và log được ép xuống hẳn ổ đĩa. Backup không có mặt trong danh sách khi chưa ép xong |
@@ -42,6 +42,7 @@ Cập nhật `config.plist`, kext, ACPI và driver của OpenCore trên phân v�
 | D24 | Bản sắp ghi còn serial mẫu, serial trống, hoặc `PlatformInfo → Automatic` tắt: **chặn ghi**. Riêng `SystemUUID` trống hoặc là `OEM` thì cho qua. App không bao giờ hiện hay ghi lại số serial |
 | D25 | Khôi phục lên SSD ưu tiên máy chạy lại được: `Target` về 3 nếu sửa được an toàn, không thì trả đúng nguyên bản và báo trước |
 | D26 | App và mtools để tải luôn chỉ dành cho Intel (x86_64), kể cả khi được build trên máy Apple silicon. Bản cho Apple silicon chỉ dùng để chụp ảnh và chạy test trên GitHub, không cho tải |
+| D27 | Icon: hai thanh ổ đĩa giống hệt nhau, chồng lệch. Thanh mờ phía sau là bản gốc, thanh trước là bản copy, phần vàng là phân vùng EFI, dấu tích là đã kiểm tra. Nền lam. Kích thước theo dãy 89, 144, 233, 377, 610 trên khung 1024. Bản vẽ nằm ở `App/Icon/BaoEFI.icon` (định dạng Icon Composer), macOS tự vẽ bản tối, trong suốt và nhuộm màu. Chỉ Xcode đóng gói được icon, nên máy chỉ có Command Line Tools thì build ra app không có icon |
 
 ## 3. Kiến trúc (Domain-Driven Design)
 
@@ -249,7 +250,7 @@ Giai đoạn 0 đứng đầu vì nếu macOS không cho app ghi vào EFI thì c
 | `tests/all.sh`, trên Linux | Trước mỗi lần push, và trước khi tạo tag | Mọi test không cần Mac |
 | Workflow `screens` | Tự chạy khi push có sửa code của app (`App/Sources`, `App/Package.swift`) | Build app, chụp mọi màn hình ở cả Light và Dark Mode, báo lỗi nếu có ảnh nhỏ hơn cỡ phải chụp. Từng ảnh phải được xem lại, vì máy không biết giao diện có đẹp và đủ chữ hay không |
 | Workflow `app` | Khi bạn bấm **Run workflow** trên trang Actions. Tự chạy khi sửa chính file workflow này trên nhánh khác `main` | Build mtools và app, mở thử app, đưa lên Artifacts trong 30 ngày. Có ô bật thêm bài thử ghi và khôi phục trên ổ ảo |
-| Workflow `app-arm` | Khi bạn bấm **Run workflow**, và khi `release` gọi. Trên nhánh khác `main` thì tự chạy khi sửa file workflow này hoặc phần chụp hình | Chạy trên máy Apple silicon: build app và mtools cho Intel, mở thử qua Rosetta, đưa lên Artifacts. Chụp mọi màn hình bằng bản cho Apple silicon. Có ô thử ghi trên ổ ảo, khi đó chỉ đóng gói nếu bài thử ghi đạt. Khi `release` gọi thì chỉ đóng gói, không chụp hình và không thử ghi |
+| Workflow `app-arm` | Khi bạn bấm **Run workflow**, và khi `release` gọi. Trên nhánh khác `main` thì tự chạy khi sửa file workflow này, phần chụp hình hoặc icon | Chạy trên máy Apple silicon: build app và mtools cho Intel, mở thử qua Rosetta, đưa lên Artifacts. Chụp mọi màn hình bằng bản cho Apple silicon. Có ô thử ghi trên ổ ảo, khi đó chỉ đóng gói nếu bài thử ghi đạt. Khi `release` gọi thì chỉ đóng gói, không chụp hình và không thử ghi |
 | Workflow `release` | Khi có tag dạng `v0.1.0`. Trên nhánh khác `main` thì tự chạy thử khi sửa chính file này | Build bằng workflow `app-arm`, kiểm tra đủ file, rồi tạo bản nháp trong Releases. Bạn thử xong rồi tự bấm Publish. Lượt chạy thử làm mọi bước, trừ tạo bản nháp |
 
 - GitHub không chặn giúp khi test tại chỗ chưa đạt. `tests/all.sh` chưa đạt thì không push.

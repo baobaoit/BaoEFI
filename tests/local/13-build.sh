@@ -1,6 +1,7 @@
 # The app and mtools are for Intel Macs, also when they are built on a Mac with Apple silicon.
 # The scripts run in a copy of the repository, with stand-ins for the compiler and the commands of macOS.
 R="$W/repo"; mkdir -p "$R"; cp -R "$ROOT/scripts" "$ROOT/tests" "$R/"; cp "$ROOT/README.md" "$R/"
+mkdir "$R/App"; cp -R "$ROOT/App/Icon" "$R/App/"
 # Only the first bytes of a program: enough for "file" to know what it is made for.
 intel='\xcf\xfa\xed\xfe\x07\x00\x00\x01\x03\x00\x00\x00\x02\x00\x00\x00'
 apple='\xcf\xfa\xed\xfe\x0c\x00\x00\x01\x00\x00\x00\x00\x02\x00\x00\x00'
@@ -67,18 +68,52 @@ mkdir -p $W/built-\$arch
 case \"\$*\" in *--show-bin-path*) echo $W/built-\$arch ;; *) cp $W/program-\$arch $W/built-\$arch/BaoEFI ;; esac"
 fake codesign true
 fake ditto 'cd "$(dirname "$4")" && tar -cf "$OLDPWD/$5" "$(basename "$4")"'
+# Xcode turns the drawing of the icon into the two files that macOS reads. It can say that all is well without making them.
+fake xcrun "[ -e $W/no-xcode ] && exit 72
+case \"\$*\" in '--find actool') exit 0 ;; 'actool '*BaoEFI.icon*'--app-icon BaoEFI '*) ;; *) exit 1 ;; esac
+while [ \"\$1\" != --compile ]; do shift; done
+echo drawing > \"\$2/BaoEFI.icns\"; [ -e $W/no-drawing ] || echo drawing > \"\$2/Assets.car\""
 ok "$(build_app "$D-x86_64")" 0 "the app is built on a Mac with Apple silicon"
 ok "$(check x86_64 "$R/dist/BaoEFI.app")" 0 "and everything in it is for Intel"
 ok "$([ -s "$R/dist/BaoEFI.zip" ] && echo made)" made "ready to download"
+icon() { # what Info.plist names and the files that are there
+  python3 - "$R/dist/BaoEFI.app/Contents" <<'P'
+import os, plistlib, sys
+info = plistlib.load(open(sys.argv[1] + "/Info.plist", "rb"))
+files = [f for f in ("Assets.car", info.get("CFBundleIconFile", "?") + ".icns") if os.path.exists(sys.argv[1] + "/Resources/" + f)]
+print(info.get("CFBundleIconName"), *files)
+P
+}
+ok "$(icon)" "BaoEFI Assets.car BaoEFI.icns" "with its icon"
+touch "$W/no-drawing"
+ok "$(build_app "$D-x86_64")$([ -e "$R/dist/BaoEFI.zip" ] && echo made)" 1 "an app whose icon was not made is never packed"
+rm "$W/no-drawing"; touch "$W/no-xcode"
+ok "$(build_app "$D-x86_64")$(grep -c 'without its icon' "$W/out")" 01 "without Xcode the app is built, and says that it has no icon"
+rm "$W/no-xcode"
 echo arm64 > "$W/ignores-arch"
 ok "$(build_app "$D-x86_64")$([ -e "$R/dist/BaoEFI.zip" ] && echo made)" 1 "an app for Apple silicon is never packed"
 ok "$(grep -c 'MacOS/BaoEFI' "$W/out")" 1 "and the message names it"
 rm "$W/ignores-arch"; cp "$W/program-arm64" "$D-x86_64/bin/mtools"
 ok "$(build_app "$D-x86_64")$([ -e "$R/dist/BaoEFI.zip" ] && echo made)" 1 "nor one with mtools for Apple silicon"
 
+echo "  -- the drawing of the icon"
+# In Dark Mode macOS fills a layer with another colour, also the inside of what is only a line.
+ok "$(grep -l 'stroke=' "$ROOT/App/Icon/BaoEFI.icon/Assets/"*)" "" "every part is a closed shape, not a line"
+# Xcode only warns about a layer without a picture, and the icon would miss a part.
+ok "$(python3 - "$ROOT/App/Icon/BaoEFI.icon" <<'P'
+import json, os, sys
+import xml.etree.ElementTree as xml
+icon = json.load(open(sys.argv[1] + "/icon.json"))
+named = [layer["image-name"] for group in icon["groups"] for layer in group["layers"]]
+there = os.listdir(sys.argv[1] + "/Assets")
+sizes = {xml.parse(sys.argv[1] + "/Assets/" + f).getroot().get("viewBox") for f in there}
+print("same" if set(named) == set(there) else [named, there], *sizes)
+P
+)" "same 0 0 1024 1024" "every layer has its picture, all of the same size"
+
 echo "  -- open-app.sh"
 mkdir -p "$W/app/BaoEFI.app/Contents/"{MacOS,Resources/bin}; A="$W/app/BaoEFI.app/Contents"
-echo license > "$A/Resources/mtools-license.txt"; printf '#!/bin/bash\necho "mtools 4"\n' > "$A/Resources/bin/mtools"
+echo license > "$A/Resources/mtools-license.txt"; echo drawing > "$A/Resources/Assets.car"; printf '#!/bin/bash\necho "mtools 4"\n' > "$A/Resources/bin/mtools"
 printf '#!/bin/bash\necho "$*" >> %s\n' "$W/efi-safe-calls" > "$A/Resources/bin/efi-safe"
 touch "$A/MacOS/BaoEFI"; chmod +x "$A/Resources/bin/"* "$A/MacOS/BaoEFI"
 touch "$W/BaoEFI.zip"
@@ -98,3 +133,5 @@ ok "$(open_app "$W/BaoEFI.zip" "$W/screen.png")$(cat "$W/screen-calls" "$W/names
 ok "$(grep -c '^PICTURE app' "$W/out")" 1 "and the picture is in the log"
 fake open true
 ok "$(open_app "$W/BaoEFI.zip")" 1 "an app that does not start is an error"
+rm "$A/Resources/Assets.car"
+ok "$(open_app "$W/BaoEFI.zip")$(grep -c 'no icon' "$W/out")" 11 "an app without its icon is an error, before it is opened"

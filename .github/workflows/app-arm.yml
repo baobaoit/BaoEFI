@@ -18,6 +18,8 @@ on:
       - .github/workflows/app-arm.yml
       - App/Sources/BaoEFIScreens/**
       - tests/screens.sh
+      - App/Icon/**
+      - tests/icon.sh
   workflow_call:   # the same input and the same files as app.yml, so that release.yml can go back to it
     inputs:
       tag:
@@ -83,6 +85,17 @@ jobs:
       - name: Open it from a folder with a space in its name
         timeout-minutes: 5
         run: tests/open-app.sh dist/BaoEFI.zip
+      - name: Draw the icon, to look at it
+        if: ${{ !inputs.tag }}   # a release does not need the pictures
+        continue-on-error: true   # the app is finished, and the steps before this have checked that it has an icon
+        timeout-minutes: 5
+        run: tests/icon.sh dist/BaoEFI.zip icon
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.tag }}
+        with:
+          name: app-icon
+          path: icon
+          if-no-files-found: ignore
       # Last, so that there is nothing to download unless every step has passed.
       - uses: actions/upload-artifact@v4
         with:

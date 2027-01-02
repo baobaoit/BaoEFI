@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Trạng thái | **Đã duyệt** ngày 2026-12-24. Đã sửa 9 lỗi tìm được khi rà soát, thêm nút Refresh và khôi phục riêng `EFI/OC`: đạt toàn bộ trên CI. Ba lỗi giao diện thấy trong ảnh chụp đã sửa và xác nhận bằng ảnh mới. Review PR 1 thấy thêm 5 lỗi, đã sửa (F36 đến F40). T4.9 cần bạn thử VoiceOver và bàn phím. Thử trên USB thật (T0.8, T5.3): ghi xong USB vẫn boot được, còn chờ kết quả khôi phục rồi boot lại. Đã thêm thiết lập riêng của từng ổ (giai đoạn 6): giao diện đã xem qua ảnh, ghi và khôi phục đạt trên ổ ảo của macOS. Review PR 3 thấy 9 chỗ, đã sửa hết (F45 đến F54), 4 chỗ sau cùng sửa sau khi merge. Đã ghi lên SSD thật và máy vẫn boot được (T5.4). Chưa thử khôi phục trên ổ thật (T5.5) |
-| Cập nhật | 2026-12-28 |
+| Cập nhật | 2027-01-02 |
 | Tài liệu liên quan | [PLAN.md](PLAN.md), [USER_STORIES.md](USER_STORIES.md), [SO_DO.md](SO_DO.md) |
 
 **Ký hiệu trạng thái:** ⬜ chưa làm · 🟥 Red · 🟨 Yellow · 🟩 Green, xong · ⛔ đang bị chặn
@@ -22,7 +22,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | 3. Infrastructure | 12 | 12 |
 | 4. Presentation | 9 | 8 |
 | Sửa sau khi rà soát | 24 | 24 |
-| 5. Đóng gói, thử thật | 6 | 3 |
+| 5. Đóng gói, thử thật | 7 | 4 |
 | 6. Thiết lập riêng của từng ổ | 7 | 7 |
 | 7. Build trên máy Apple silicon | 7 | 6 |
 
@@ -222,6 +222,7 @@ Bạn duyệt cách sửa và phác thảo ngày 2026-12-24. Test viết trướ
 | 🟨 | T5.3 | Thử trọn luồng trên USB cứu hộ, gồm cả Restore, theo quy tắc của T0.8 | USB boot được sau khi ghi (**đạt** ngày 2026-12-26) và sau khi khôi phục (chưa có kết quả) | Bạn |
 | 🟩 | T5.4 | Thử trên SSD, chỉ thay đổi nhỏ | Máy boot được (**đạt**, bạn báo ngày 2026-12-28) | Bạn |
 | ⬜ | T5.5 | Khôi phục SSD từ Backup | Máy boot được, EFI giống hệt Backup | Bạn |
+| 🟩 | T5.7 | Icon của app (D27) | Test viết trước: thiếu file icon thì không đóng gói, mỗi lớp đều có hình. Xem ảnh icon do macOS vẽ từ workflow `app-arm` | Tại đây, **CI** |
 
 ## Giai đoạn 6: Thiết lập riêng của từng ổ
 
@@ -325,3 +326,4 @@ Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Inte
 | 2026-12-27 | Thêm [SO_DO.md](SO_DO.md): sơ đồ tuần tự của một lần sửa EFI và lưu đồ của cả app (PR 6, đã merge). Đối chiếu file này với hiện trạng: bảng tiến độ chưa cộng R15 đến R23, đã sửa thành 24 |
 | 2026-12-28 | **Lần ghi đầu tiên lên SSD thật.** Bạn báo đã ghi lên SSD trong của máy Hackintosh bằng BaoEFI, và máy vẫn boot bình thường, nên T5.4 đạt. **Chưa thử Restore trên ổ thật nào**, nên T0.8, T5.3 và T5.5 chưa xong. Cảnh báo trong README và hướng dẫn đổi từ "chưa dùng để ghi lên SSD" thành "tự chịu rủi ro" |
 | 2026-12-28 | Theo yêu cầu của bạn, `release` build bằng `app-arm` thay cho `app` (T7.7). Trước đó so hai bản build từ cùng commit e18b1c0, trên Intel (51896964476) và Apple silicon (51896966736): cùng danh sách file, cùng thư viện (đều của macOS), cùng phiên bản macOS tối thiểu, và **mọi phần mã máy, dữ liệu của app và mtools giống nhau từng byte**. Chỉ khác số phiên bản, mã nhận dạng bản build và chữ ký, nên T7.2 đạt. Mới có 9 job Apple silicon chạy trọn, chưa đủ 50 để nói là hết treo, nên giữ `app` để quay lại khi cần. **Chưa chạy trên GitHub** |
+| 2027-01-02 | Thêm icon (D27, T5.7). Test viết trước và đã thấy fail. Ảnh icon do macOS vẽ ở lượt `app-arm` đầu (53222152574) cho thấy ở bản tối, lòng dấu tích bị tô đặc, vì dấu tích là nét vẽ. Đổi thành hình khép kín, lượt sau (53223816539) đúng ở cả 6 giao diện và các cỡ từ 16 đến 1024. **Chưa xem trên máy của bạn** |

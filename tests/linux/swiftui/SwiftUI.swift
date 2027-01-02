@@ -73,6 +73,7 @@ public struct Font: Sendable, Hashable { public static let title2 = Font(), capt
 public struct Text: Prim, Equatable, Sendable { public init(_ k: LocalizedStringKey) {}; @_disfavoredOverload public init<S: StringProtocol>(_ s: S) {}
   public enum TruncationMode: Sendable { case head, tail, middle }
   public func fontWeight(_ w: Font.Weight?) -> Text { self }
+  public func monospacedDigit() -> Text { self }
   public func foregroundStyle<S: ShapeStyle>(_ s: S) -> Text { self } }
 public struct Image: Prim, Equatable, Sendable { public init(systemName: String) {} }
 public struct Label<T: View, I: View>: Prim { public init(@ViewBuilder title: () -> T, @ViewBuilder icon: () -> I) {} }
@@ -84,6 +85,26 @@ extension ProgressView where L == EmptyView { public init() {} }
 extension ProgressView where L == Text { public init(_ k: LocalizedStringKey) {} }
 public struct ContentUnavailableView<L: View, D: View, A: View>: Prim { public init(@ViewBuilder label: () -> L, @ViewBuilder description: () -> D = { EmptyView() }, @ViewBuilder actions: () -> A = { EmptyView() }) {} }
 extension ContentUnavailableView where L == Label<Text, Image>, D == Text?, A == EmptyView { public init(_ t: LocalizedStringKey, systemImage: String, description: Text? = nil) {} }
+// Table, toolbar and search
+public struct TableColumn<R: Identifiable, C: View> {
+  public init(_ t: LocalizedStringKey, @ViewBuilder content: @escaping (R) -> C) {}
+  public func width(_ w: CGFloat? = nil) -> TableColumn { self }
+  public func width(min: CGFloat? = nil, ideal: CGFloat? = nil, max: CGFloat? = nil) -> TableColumn { self } }
+public struct AnyColumn<R: Identifiable> {}
+@resultBuilder public struct TableColumnBuilder<R: Identifiable> {
+  public static func buildExpression<C: View>(_ c: TableColumn<R, C>) -> AnyColumn<R> { .init() }
+  public static func buildBlock(_ c: AnyColumn<R>...) -> Int { 0 } }
+public struct Table<R: Identifiable>: Prim { public init<D: RandomAccessCollection>(_ d: D, selection: Binding<R.ID?>, @TableColumnBuilder<R> columns: () -> Int) where D.Element == R {} }
+public struct ToolbarItem<C: View> { public init(@ViewBuilder content: () -> C) {} }
+@resultBuilder public struct ToolbarContentBuilder { public static func buildBlock<C: View>(_ c: ToolbarItem<C>) -> ToolbarItem<C> { c } }
+public struct Picker<Sel: Hashable, C: View>: Prim { public init(_ k: LocalizedStringKey, selection: Binding<Sel>, @ViewBuilder content: () -> C) {} }
+public protocol PickerStyle {}; public struct SPS: PickerStyle {}; extension PickerStyle where Self == SPS { public static var segmented: SPS { .init() } }
+extension View {
+  public nonisolated func toolbar<C: View>(@ToolbarContentBuilder content: () -> ToolbarItem<C>) -> some View { Mod() }
+  public nonisolated func searchable(text: Binding<String>, prompt: LocalizedStringKey) -> some View { Mod() }
+  public nonisolated func pickerStyle<S: PickerStyle>(_ s: S) -> some View { Mod() }
+  public nonisolated func onDisappear(perform a: (() -> Void)? = nil) -> some View { Mod() }
+}
 // Controls
 public struct ButtonRole: Equatable, Sendable { public static let destructive = ButtonRole(), cancel = ButtonRole() }
 public struct Button<L: View>: Prim { public init(action: @escaping @MainActor () -> Void, @ViewBuilder label: () -> L) {} }
@@ -105,7 +126,7 @@ public protocol LabelStyle {}; public struct IOL: LabelStyle {}; extension Label
 public protocol TextSelectability {}; public struct ETS: TextSelectability {}; extension TextSelectability where Self == ETS { public static var enabled: ETS { .init() } }
 public enum ControlSize { case mini, small, regular, large }
 public struct KeyEquivalent: Sendable, ExpressibleByExtendedGraphemeClusterLiteral { public init(extendedGraphemeClusterLiteral: Character) {} }
-public struct EventModifiers: OptionSet, Sendable { public let rawValue: Int; public init(rawValue: Int) { self.rawValue = rawValue }; public static let command = EventModifiers(rawValue: 1) }
+public struct EventModifiers: OptionSet, Sendable { public let rawValue: Int; public init(rawValue: Int) { self.rawValue = rawValue }; public static let command = EventModifiers(rawValue: 1), option = EventModifiers(rawValue: 2) }
 public struct KeyboardShortcut: Sendable { public static let defaultAction = KeyboardShortcut(), cancelAction = KeyboardShortcut() }
 public enum Visibility { case automatic, visible, hidden }
 public enum TextAlignment { case leading, center, trailing }
@@ -174,15 +195,21 @@ extension View {
 @propertyWrapper public struct State<V> { public init(wrappedValue: V) {}; public var wrappedValue: V { get { fatalError() } nonmutating set {} }; public var projectedValue: Binding<V> { fatalError() } }
 extension State where V: ExpressibleByNilLiteral { public init() {} }
 @MainActor public struct DismissAction { public func callAsFunction() {} }
-public struct EnvironmentValues { @MainActor public var dismiss: DismissAction { DismissAction() } }
+public struct EnvironmentValues { @MainActor public var dismiss: DismissAction { DismissAction() }; @MainActor public var dismissWindow: DismissWindowAction { DismissWindowAction() } }
+@MainActor public struct DismissWindowAction { public func callAsFunction(id: String) {} }
 @propertyWrapper public struct Environment<V> { public init(_ k: KeyPath<EnvironmentValues, V>) {}; public var wrappedValue: V { fatalError() } }
 // App
 @MainActor @preconcurrency public protocol Scene { associatedtype Body: Scene; @SceneBuilder @MainActor var body: Body { get } }
 extension Never: Scene {}
-@resultBuilder public struct SceneBuilder { public static func buildBlock<C: Scene>(_ c: C) -> C { c } }
+@resultBuilder public struct SceneBuilder { public static func buildBlock<C: Scene>(_ c: C) -> C { c }; public static func buildBlock<A: Scene, B: Scene>(_ a: A, _ b: B) -> some Scene { a } }
 public struct Window<C: View>: Scene { public init(_ k: LocalizedStringKey, id: String, @ViewBuilder content: () -> C) {}; public var body: Never { fatalError() } }
 public struct WindowResizability: Sendable { public static let contentMinSize = Self() }
-extension Scene { public func defaultSize(width: CGFloat, height: CGFloat) -> some Scene { self }; public func windowResizability(_ r: WindowResizability) -> some Scene { self } }
+extension Scene { public func defaultSize(width: CGFloat, height: CGFloat) -> some Scene { self }; public func windowResizability(_ r: WindowResizability) -> some Scene { self }
+  public func keyboardShortcut(_ k: KeyEquivalent, modifiers: EventModifiers = .command) -> some Scene { self }
+  public func defaultLaunchBehavior(_ b: SceneLaunchBehavior) -> some Scene { self }
+  public func restorationBehavior(_ b: SceneRestorationBehavior) -> some Scene { self } }
+public struct SceneLaunchBehavior: Sendable { public static let suppressed = Self() }
+public struct SceneRestorationBehavior: Sendable { public static let disabled = Self() }
 @MainActor @preconcurrency public protocol App { associatedtype Body: Scene; @SceneBuilder @MainActor var body: Body { get }; init() }
 extension App { public static func main() {} }
 @MainActor @propertyWrapper public struct NSApplicationDelegateAdaptor<D: NSObject & NSApplicationDelegate> { public init(_ t: D.Type = D.self) {}; public var wrappedValue: D { fatalError() } }

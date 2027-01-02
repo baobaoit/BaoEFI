@@ -18,6 +18,16 @@ extension Timestamp {
 
     /// Such as "10:15".
     var time: String { date.formatted(Date.FormatStyle(locale: english).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)) }
+
+    /// Such as "10:16:08", or "20 Dec 2026, 10:16:08" on another day.
+    var logText: String { Calendar.current.isDateInToday(date) ? timeWithSeconds : fullText }
+
+    /// Such as "20 Dec 2026, 10:16:08".
+    var fullText: String { "\(day), \(timeWithSeconds)" }
+
+    private var timeWithSeconds: String {
+        date.formatted(Date.FormatStyle(locale: english).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits))
+    }
 }
 
 extension Int {

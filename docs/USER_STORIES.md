@@ -127,6 +127,16 @@ Tôi muốn giữ Backup ở nơi khác và đánh dấu bản tốt.
 - Không bao giờ tự xoá. Hiện dung lượng để bạn quyết định.
 - Xoá Backup có hỏi lại. Bản "Known good" phải bỏ đánh dấu trước.
 
+## E. Log
+
+### US-15 Xem app đã làm gì (cửa sổ Log)
+Tôi muốn biết app đã làm gì và lỗi gì đã xảy ra, kể cả những lần mở trước.
+- Mở từ thanh menu, **Window → Log** hoặc ⌥⌘L, kể cả khi app đang ghi.
+- Dòng mới nhất ở trên. Lọc được cảnh báo và lỗi, và tìm được theo chữ.
+- Dòng về một lần ghi thì mở được log từng bước của lần đó.
+- Chép được để gửi cho người khác: không có số serial, không có tên thư mục người dùng.
+- Không ghi được log thì app vẫn chạy bình thường.
+
 ## Đối chiếu với những gì đã thảo luận
 
 | Mong muốn của bạn | User story | Đáp ứng? |

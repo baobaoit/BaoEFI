@@ -24,7 +24,11 @@ public final class AppModel {
     /// Something to tell the person once.
     public var message: String?
 
+    /// What has happened, for the log window.
+    public let events: LogBook
     private let useCases: UseCases
+    /// What was last logged about the drives. They are listed more often than they change.
+    @ObservationIgnored private var loggedDrives: LogEvent?
     /// Counts up with every new action, so that the result of an abandoned one is recognized.
     @ObservationIgnored private var action = 0
     /// Counts up with every list of drives, so that one that arrives late is recognized.
@@ -37,6 +41,7 @@ public final class AppModel {
 
     public init(useCases: UseCases) {
         self.useCases = useCases
+        events = LogBook(useCases.events)
     }
 
     // MARK: What the window can ask
@@ -142,15 +147,19 @@ public final class AppModel {
             if let pending {
                 let writing = Writing(pending)
                 screen = .writing(writing)
+                events.add(LogEvent(.warning, .write, "Looking up how the last write ended", backup: pending.backup.id))
                 let resumed = try await showingStages { try await useCases.resumeWrite(pending, onStage: $0) }
+                events.add(.ended(writing, resumed.outcome, device(of: pending.backup)))
                 next = .finished(await finished(writing, resumed.outcome, wasResumed: true))
             }
             await useCases.endEdit.deleteLeftovers()
             screen = next
         } catch is UnreadableRecord {
             screen = .unsettled
+            events.add(LogEvent(.error, .write, "It is not known how the last write ended"))
         } catch {
             screen = .start
+            events.add(.failure(.write, "Looking up the last write", error))
             message = Texts.message(for: error)
         }
     }
@@ -160,8 +169,10 @@ public final class AppModel {
         guard case .unsettled = screen else { return }
         do {
             try await useCases.forgetDamage.ignoreUnreadableRecord()
+            events.add(LogEvent(.warning, .write, "The unknown end of the last write was ignored"))
             goToStart()
         } catch {
+            events.add(.failure(.write, "Ignoring the last write", error))
             message = Texts.message(for: error)
         }
     }
@@ -191,6 +202,9 @@ public final class AppModel {
         guard listing == self.listing else { return }
         isRefreshing = false
         cannotListDrives = found == nil
+        let event = found.map { LogEvent.found($0.partitions) } ?? LogEvent(.error, .drives, "The drives could not be listed")
+        if event != loggedDrives { events.add(event) }
+        loggedDrives = event
         guard let found else { return }
         drives = found
         await chooseDrive()
@@ -239,7 +253,7 @@ public final class AppModel {
     }
 
     public func mark(_ backup: Backup, knownGood: Bool) async {
-        await managing { _ = try await self.useCases.manageBackups.mark(backup, knownGood: knownGood) }
+        await managing(backup, knownGood ? "Marking as known good" : "Removing the known good mark") { _ = try await self.useCases.manageBackups.mark(backup, knownGood: knownGood) }
     }
 
     /// What the sidebar says below a backup.
@@ -275,7 +289,7 @@ public final class AppModel {
 
     public func delete(_ backup: Backup) async {
         guard reasonNotToDelete(backup) == nil else { return }
-        await managing { try await self.useCases.manageBackups.delete(backup) }
+        await managing(backup, "Deleting a backup") { try await self.useCases.manageBackups.delete(backup) }
     }
 
     public var canExport: Bool { exporting == nil }
@@ -283,15 +297,21 @@ public final class AppModel {
     public func export(_ backup: Backup, to folder: FolderPath) async {
         guard canExport else { return }
         exporting = backup
-        await managing {
+        await managing(backup, "Exporting to \(folder.path)") {
             defer { self.exporting = nil }
             try await self.useCases.manageBackups.export(backup, to: folder)
             self.message = "The backup was exported and compared with the original. If it is on another drive, eject that drive in Finder before you unplug it."
         }
     }
 
-    private func managing(_ work: () async throws -> Void) async {
-        do { try await work() } catch { message = Texts.message(for: error) }
+    private func managing(_ backup: Backup, _ what: String, _ work: () async throws -> Void) async {
+        do {
+            try await work()
+            events.add(LogEvent(.backups, "\(what): done", backup: backup.id))
+        } catch {
+            events.add(.failure(.backups, what, error, backup: backup.id))
+            message = Texts.message(for: error)
+        }
         await reloadBackups()
     }
 
@@ -299,13 +319,16 @@ public final class AppModel {
 
     public func copy() async {
         guard case .start = screen, let selection else { return }
-        let action = begin(.copying(.checking))
+        let action = begin(.copying(.checking)), device = name(of: selection), start = ContinuousClock.now
+        events.add(LogEvent(.copy, "\(device): copy started"))
         do {
             let copied = try await showingStages { try await useCases.copyEFI(selection, onStage: $0) }
+            events.add(.copied(copied, device, took: .now - start))
             await reloadBackups()
             guard action == self.action else { return }
             await identify(copied)
         } catch {
+            events.add(.failure(.copy, "\(device): copy", error))
             guard action == self.action else { return }
             screen = .start
             message = Texts.message(for: error)
@@ -318,10 +341,12 @@ public final class AppModel {
         do {
             let readiness = try await useCases.prepareOpenCore(for: copied.session.backup, lookForNewReleases: lookForNewReleases)
             guard action == self.action else { return }
+            events.add(.identified(readiness))
             openCore[copied.session.backup.partition] = readiness.identification
             screen = .identified(Identified(copied: copied, readiness: readiness))
         } catch {
             guard action == self.action else { return }
+            events.add(.failure(.openCore, "Looking for OpenCore", error))
             if case .identified = previous { screen = previous } else { screen = .start }
             message = Texts.message(for: error)
         }
@@ -343,7 +368,9 @@ public final class AppModel {
     /// Ends the current work. The backup and the person's folder stay.
     public func discard() {
         switch screen {
-        case .identifying, .identified, .editing, .reviewing: goToStart()
+        case .identifying, .identified, .editing, .reviewing:
+            events.add(LogEvent(.edit, "Changes discarded"))
+            goToStart()
         default: return
         }
     }
@@ -381,19 +408,25 @@ public final class AppModel {
         var editing = editing
         editing.reading = .reading
         let action = begin(.editing(editing))
+        var found: [LogEvent] = []
         do {
             let (session, result) = try await useCases.prepareEdit(editing.session, folder: folder, openCore: editing.openCore, choices: editing.choices)
             editing.session = session
             switch result {
             case .success(let edit):
                 editing.reading = .read(edit)
+                found = [.read(edit, folder), .checked(edit.report, openCore: editing.openCore.version)]
                 await useCases.preferences.remember(folder)
-            case .failure(let error): editing.reading = .failed(Texts.message(for: error) ?? "")
+            case .failure(let error):
+                editing.reading = .failed(Texts.message(for: error) ?? "")
+                found = [.failure(.edit, "Reading \(folder.path)", error)]
             }
         } catch {
+            found = [.failure(.edit, "Reading \(folder.path)", error)]
             editing.reading = .failed(Texts.message(for: error) ?? "")
         }
         guard action == self.action else { return await useCases.endEdit(editing.session.backup) }
+        found.forEach(events.add)
         edited = editing.session.backup
         screen = .editing(editing)
     }
@@ -440,8 +473,11 @@ public final class AppModel {
         guard case .reviewing(let review) = screen else { return }
         let writing = Writing(backup: review.editing.session.backup, kind: .edit)
         _ = begin(.writing(writing))
+        let device = device(of: writing.backup)
+        events.add(.started(writing, device))
         do {
             let (session, outcome) = try await showingStages { try await useCases.writeEFI(review.editing.session, onStage: $0) }
+            events.add(.ended(writing, outcome, device))
             var editing = review.editing
             editing.session = session
             screen = if outcome == .notWritten(.cancelled) {
@@ -450,6 +486,7 @@ public final class AppModel {
                 .finished(Finished(writing: writing, outcome: outcome, wasResumed: false, editing: editing))
             }
         } catch {
+            events.add(.failure(.write, "\(device): write", error, backup: writing.backup.id))
             screen = .reviewing(review)
             message = Texts.message(for: error)
         }
@@ -464,6 +501,12 @@ public final class AppModel {
     public func log() async -> String? {
         guard case .finished(let finished) = screen else { return nil }
         return await useCases.log(of: finished.writing.backup)
+    }
+
+    /// The steps of a write in the log window.
+    public func writeLog(of entry: LogEntry) async -> String? {
+        guard let backup = entry.event.backup else { return nil }
+        return await useCases.log(ofBackup: backup) ?? "The backup has been deleted, and the log of its writes with it."
     }
 
     // MARK: Restore
@@ -484,6 +527,7 @@ public final class AppModel {
             }
             question.openCore = (try? await useCases.prepareOpenCore.identify(backup)) ?? .notRecognized
         } catch {
+            events.add(.failure(.restore, "Checking a backup", error, backup: backup.id))
             question.problem = Texts.message(for: error)
         }
         if action == self.action { screen = .askingToRestore(question) }
@@ -520,9 +564,12 @@ public final class AppModel {
         case .wholePartition(let damaged): (.restore, .wholePartition(current: damaged.current))
         case .repair: (.repair, .repair)
         }
-        _ = begin(.writing(Writing(backup: backup, kind: kind)))
+        let writing = Writing(backup: backup, kind: kind), device = device(of: backup)
+        _ = begin(.writing(writing))
+        events.add(.started(writing, device))
         do {
             let result = try await showingStages { try await useCases.restoreBackup(backup, useCaseScope, onStage: $0) }
+            events.add(.ended(Writing(backup: result.write.backup, kind: kind, setsTarget: result.write.setsTarget), result.outcome, device))
             if result.outcome == .restored { openCore[backup.partition] = try? await useCases.prepareOpenCore.identify(backup) }
             // A damaged EFI stays damaged if nothing was written.
             if case .notWritten(let reason) = result.outcome, scope == .repair || reason == .cancelled {
@@ -536,10 +583,12 @@ public final class AppModel {
                 endEdit()
             }
         } catch let damaged as RestoreBackup.WholePartitionDamaged {
+            events.add(LogEvent(.error, .restore, "\(device): nothing was written, the whole partition is damaged", details: [Texts.name(of: damaged.finding)], backup: backup.id))
             guard case .askingToRestore(var question) = origin else { return screen = origin }
             question.scope = .wholePartition(damaged)
             screen = .askingToRestore(question)
         } catch {
+            events.add(.failure(.restore, "\(device): restore", error, backup: backup.id))
             screen = origin
             message = Texts.message(for: error)
         }
@@ -562,12 +611,21 @@ public final class AppModel {
         guard canGiveUpDrive else { return }
         do {
             try await useCases.forgetDamage()
+            events.add(LogEvent(.warning, .write, "A damaged drive that is not connected was given up"))
             goToStart()
             await chooseDrive()
         } catch {
+            events.add(.failure(.write, "Giving up the drive", error))
             message = Texts.message(for: error)
         }
     }
+
+    // MARK: Names for the log
+
+    private func device(of backup: Backup) -> String { name(of: backup.partition) }
+
+    /// The drives may not have been listed yet, or this one is gone.
+    private func name(of id: PartitionID) -> String { partition(id)?.device ?? "EFI partition \(id)" }
 
     // MARK: Moving between screens
 

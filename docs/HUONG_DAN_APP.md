@@ -82,6 +82,15 @@ App tự dừng nếu 20 giây không kết nối được, 30 giây gần như 
 
 App bị tắt đột ngột khi đang ghi thì việc ghi vẫn chạy tiếp. Mở lại app để xem kết quả. Nếu app bị tắt khi hộp thoại mật khẩu còn mở thì nhập mật khẩu vào đó cũng không ghi gì.
 
+### Xem app đã làm gì
+
+Chọn **Window → Log** trên thanh menu, hoặc bấm ⌥⌘L. Dòng mới nhất ở trên, gồm cả những lần mở app trước.
+
+- Lọc **Warnings** hoặc **Errors**, hoặc gõ vào ô tìm kiếm. Bấm một dòng để xem chi tiết.
+- Dòng về một lần ghi có nút **Show Write Log** để xem từng bước của lần đó.
+- **Copy** chép các dòng đang hiện, để gửi khi cần hỏi. Log không có số serial, và thư mục người dùng được ghi là `~`.
+- File nằm ở `~/Library/Application Support/BaoEFI/app.log`. Đầy 1 MB thì được đổi tên thành `app.old.log`, thay cho file cũ trước đó.
+
 ## Backup
 
 - Bấm vào một Backup ở bên trái để khôi phục. App sao lưu EFI hiện tại trước, nên macOS có thể hỏi mật khẩu hai lần.

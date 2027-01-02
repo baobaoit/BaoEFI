@@ -50,3 +50,10 @@ public class NSAppearance: NSObject {
 }
 extension NSString { public var abbreviatingWithTildeInPath: String { "" } }
 extension URL { public static var applicationSupportDirectory: URL { URL(filePath: "/") } }
+public class NSPasteboard: NSObject {
+  public struct PasteboardType: Sendable { public static let string = PasteboardType() }
+  @MainActor public static let general = NSPasteboard()
+  @discardableResult public func clearContents() -> Int { 0 }
+  @discardableResult public func setString(_ s: String, forType: PasteboardType) -> Bool { true }
+}
+@MainActor public class NSWorkspace: NSObject { public static let shared = NSWorkspace(); public func activateFileViewerSelecting(_ urls: [URL]) {} }

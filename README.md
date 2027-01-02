@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-dark.png">
+  <img src="docs/images/icon-light.png" width="128" height="128" alt="The icon of BaoEFI: a drive and its checked copy">
+</picture>
+
 # BaoEFI
 
 **Edit the EFI partition of an OpenCore Mac without mounting it.**

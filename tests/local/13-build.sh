@@ -97,6 +97,8 @@ rm "$W/ignores-arch"; cp "$W/program-arm64" "$D-x86_64/bin/mtools"
 ok "$(build_app "$D-x86_64")$([ -e "$R/dist/BaoEFI.zip" ] && echo made)" 1 "nor one with mtools for Apple silicon"
 
 echo "  -- the drawing of the icon"
+# In Dark Mode macOS fills a layer with another colour, also the inside of what is only a line.
+ok "$(grep -l 'stroke=' "$ROOT/App/Icon/BaoEFI.icon/Assets/"*)" "" "every part is a closed shape, not a line"
 # Xcode only warns about a layer without a picture, and the icon would miss a part.
 ok "$(python3 - "$ROOT/App/Icon/BaoEFI.icon" <<'P'
 import json, os, sys

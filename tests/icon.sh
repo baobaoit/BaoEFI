@@ -12,8 +12,13 @@ watchdog 240   # the CI step is stopped after 5 minutes
 
 cat > "$W/finder.swift" <<'S'
 import AppKit
-let icon = NSWorkspace.shared.icon(forFile: CommandLine.arguments[1])
 for size in [16, 32, 64, 256, 1024] {
+    var icon = NSWorkspace.shared.icon(forFile: CommandLine.arguments[1])
+    // The first time, macOS may give an empty frame and make the picture in the background.
+    var wanted = NSRect(x: 0, y: 0, width: size, height: size)
+    _ = icon.cgImage(forProposedRect: &wanted, context: nil, hints: nil)
+    Thread.sleep(forTimeInterval: 3)
+    icon = NSWorkspace.shared.icon(forFile: CommandLine.arguments[1])
     let picture = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4,
                                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: picture)

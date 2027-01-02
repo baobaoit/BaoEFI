@@ -18,6 +18,8 @@ on:
       - .github/workflows/app-arm.yml
       - App/Sources/BaoEFIScreens/**
       - tests/screens.sh
+      - App/Icon/**
+      - tests/icon.sh
   workflow_call:   # the same input and the same files as app.yml, so that release.yml can go back to it
     inputs:
       tag:

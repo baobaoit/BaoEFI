@@ -134,26 +134,3 @@ struct FinishedView: View {
         }
     }
 }
-
-private struct LogView: View {
-    let text: String
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Log").font(.headline)
-            ScrollView {
-                Text(text.isEmpty ? "The log is empty." : text)
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack {
-                Spacer()
-                Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(20)
-        .frame(width: 620, height: 420)
-    }
-}

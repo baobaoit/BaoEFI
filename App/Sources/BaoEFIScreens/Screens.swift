@@ -39,6 +39,8 @@ struct Screens {
         /// The app starts with this size. A window never gets smaller than its content allows.
         var width: CGFloat = 1160
         var height: CGFloat = 760
+        /// The log window instead of the main one.
+        var isLog = false
         /// Brings the app to this screen.
         let prepare: @MainActor (TestApp) async -> Void
     }
@@ -163,6 +165,14 @@ struct Screens {
             await app.mac.set { $0.listFails = true }
             await app.model.refresh()
         },
+        Screen(name: "14-log", width: 760, height: 500, isLog: true) { app in
+            await app.mac.set { $0.messages = ["Lilu.kext is loaded at Kernel->Add[0], but DisableLinkeditJettison is not enabled at Kernel->Quirks!"] }
+            await app.go(to: .edited)
+            await app.mac.set { $0.messages = [] }
+            await app.model.reload()
+            app.model.review()
+            await app.model.write()
+        },
     ]
 
     /// Returns the names of the pictures that are too small.
@@ -181,8 +191,9 @@ struct Screens {
             )
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: appearance)
-            window.contentViewController = NSHostingController(rootView: MainView(model: app.model))
-            window.title = "BaoEFI"
+            window.contentViewController = screen.isLog
+                ? NSHostingController(rootView: LogWindow(model: app.model)) : NSHostingController(rootView: MainView(model: app.model))
+            window.title = screen.isLog ? "Log" : "BaoEFI"
             window.setContentSize(NSSize(width: screen.width, height: screen.height))
             window.center()
             window.makeKeyAndOrderFront(nil)

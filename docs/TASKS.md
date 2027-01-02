@@ -25,6 +25,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | 5. Đóng gói, thử thật | 7 | 4 |
 | 6. Thiết lập riêng của từng ổ | 7 | 7 |
 | 7. Build trên máy Apple silicon | 7 | 6 |
+| 8. Log của app | 4 | 3 |
 
 ## Điều phát hiện khi chia task
 
@@ -254,6 +255,17 @@ Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Inte
 
 **Chỉ chuyển hẳn sang Apple silicon khi** T7.2, T7.3, T7.4 và T7.6 đều đạt. Vài lượt đạt chưa chứng minh được là hết treo: với tỉ lệ 6% cần khoảng 50 job liên tiếp không treo.
 
+## Giai đoạn 8: Log của app
+
+Bạn duyệt mockup ngày 2027-01-02: cửa sổ riêng mở từ menu Window, không có biểu tượng trên thanh menu (D28, US-15).
+
+| | ID | Việc | Kiểm tra | Chạy ở |
+|---|---|---|---|---|
+| 🟩 | T8.1 | Ghi sự kiện vào `app.log` và đọc lại | Giữ tối đa hai file. Dòng hỏng thì bỏ qua. Xuống dòng trong thông báo không giả được sự kiện khác. Thư mục người dùng thành `~`. Chỉ chủ máy đọc được. Không ghi được thì app vẫn chạy | Tại đây |
+| 🟩 | T8.2 | Ghi lại từng việc: ổ, Copy, OpenCore, Edit, kiểm tra, ghi, khôi phục, Backup | Cả nhánh lỗi. Không có số serial, kể cả khi `ocvalidate` nhắc tới nó | Tại đây |
+| 🟩 | T8.3 | Lọc, tìm, thứ tự, log của từng lần ghi | Dòng đang chọn không đổi khi có dòng mới | Tại đây |
+| 🟨 | T8.4 | Cửa sổ Log và mục trong menu Window | Xem ảnh `14-log`, Light và Dark. Trên máy thật: ⌥⌘L mở cửa sổ, đóng cửa sổ chính thì app vẫn thoát | **CI** (`screens`), Bạn |
+
 ## Mỗi user story được làm ở đâu
 
 | Story | Domain | Application | Infrastructure | Presentation |
@@ -272,6 +284,7 @@ Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Inte
 | US-12 Khôi phục Backup | T1.10, T4.10 | T2.8, T4.10 | T3.2, T3.9, T4.10, R11 | T4.7, T4.10, R10 |
 | US-13 Xuất, quản lý Backup | T1.10 | T2.9 | T3.9, R4 | T4.2, T4.7 |
 | US-14 Thiết lập riêng của từng ổ | T6.1, R15 đến R18 | T6.2, T6.3, R20 | T6.4, R19, R21, R22 | T6.5, T6.6, R18 |
+| US-15 Xem app đã làm gì | | T8.1 | T8.1 | T8.2 đến T8.4 |
 
 ## Nhật ký
 
@@ -327,3 +340,4 @@ Bạn duyệt thiết kế ngày 2026-12-26, vì GitHub sẽ ngừng runner Inte
 | 2026-12-28 | **Lần ghi đầu tiên lên SSD thật.** Bạn báo đã ghi lên SSD trong của máy Hackintosh bằng BaoEFI, và máy vẫn boot bình thường, nên T5.4 đạt. **Chưa thử Restore trên ổ thật nào**, nên T0.8, T5.3 và T5.5 chưa xong. Cảnh báo trong README và hướng dẫn đổi từ "chưa dùng để ghi lên SSD" thành "tự chịu rủi ro" |
 | 2026-12-28 | Theo yêu cầu của bạn, `release` build bằng `app-arm` thay cho `app` (T7.7). Trước đó so hai bản build từ cùng commit e18b1c0, trên Intel (51896964476) và Apple silicon (51896966736): cùng danh sách file, cùng thư viện (đều của macOS), cùng phiên bản macOS tối thiểu, và **mọi phần mã máy, dữ liệu của app và mtools giống nhau từng byte**. Chỉ khác số phiên bản, mã nhận dạng bản build và chữ ký, nên T7.2 đạt. Mới có 9 job Apple silicon chạy trọn, chưa đủ 50 để nói là hết treo, nên giữ `app` để quay lại khi cần. **Chưa chạy trên GitHub** |
 | 2027-01-02 | Thêm icon (D27, T5.7). Test viết trước và đã thấy fail. Ảnh icon do macOS vẽ ở lượt `app-arm` đầu (53222152574) cho thấy ở bản tối, lòng dấu tích bị tô đặc, vì dấu tích là nét vẽ. Đổi thành hình khép kín, lượt sau (53223816539) đúng ở cả 6 giao diện và các cỡ từ 16 đến 1024. **Chưa xem trên máy của bạn** |
+| 2027-01-02 | Thêm log của app và cửa sổ Log (D28, US-15, giai đoạn 8). Mọi test không cần Mac đều đạt. Đã thử cố ý bỏ phần che thông báo của `ocvalidate` về serial: test báo lỗi đúng. **Chưa biên dịch và chưa xem ảnh trên macOS** |

@@ -99,7 +99,7 @@ public struct FileBackupStore: BackupStore {
     // MARK: Drafts
 
     public func newDraft() async throws -> BackupDraft {
-        try createRoot()
+        try folders.createRoot()
         try FileManager.default.createDirectory(at: folders.drafts, withIntermediateDirectories: true)
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
@@ -142,7 +142,7 @@ public struct FileBackupStore: BackupStore {
             if FileManager.default.fileExists(atPath: folders.pendingWrite.path) { try FileManager.default.removeItem(at: folders.pendingWrite) }
             return
         }
-        try createRoot()
+        try folders.createRoot()
         // Damage is recorded before its log is put away, so that quitting in between cannot lose both.
         if write.damage == nil { try putLogAway(of: write.backup) }
         try encode(PendingWriteInfo(write), to: folders.pendingWrite)
@@ -159,12 +159,6 @@ public struct FileBackupStore: BackupStore {
     }
 
     // MARK: Files
-
-    /// EFI copies can contain serial numbers, so only the owner may read them.
-    private func createRoot() throws {
-        try FileManager.default.createDirectory(at: folders.root, withIntermediateDirectories: true)
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folders.root.path)
-    }
 
     private func decode<Value: Decodable>(_ type: Value.Type, from file: URL) throws -> Value {
         try JSONDecoder().decode(type, from: Data(contentsOf: file))

@@ -5,7 +5,12 @@ import Foundation
 
 extension AppModel {
     /// The only one, shared by the window and the app delegate.
-    static let live = AppModel(useCases: .live)
+    static let live: AppModel = {
+        let model = AppModel(useCases: .live)
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "without a version"
+        model.events.add(LogEvent(.app, "BaoEFI \(version) opened", details: ["macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"]))
+        return model
+    }()
 }
 
 extension UseCases {
@@ -19,7 +24,7 @@ extension UseCases {
             partitions: DiskutilPartitions(tools: tools), device: EFISafeDevice(tools: tools, folders: folders), backups: FileBackupStore(folders: folders),
             images: MtoolsImageStore(tools: tools, folders: folders), configs: ConfigPlistEditor(), folders: FolderReader(),
             releases: GitHubReleases(tools: tools, folders: folders),
-            validator: OCValidate(tools: tools, folders: folders), time: SystemTime(), preferences: StoredPreferences()
+            validator: OCValidate(tools: tools, folders: folders), time: SystemTime(), preferences: StoredPreferences(), events: EventLogFile(folders: folders)
         )
     }
 }

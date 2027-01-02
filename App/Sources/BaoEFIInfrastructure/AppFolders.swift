@@ -20,6 +20,16 @@ public struct AppFolders: Sendable {
     /// Releases that are newer than the known ones.
     var releases: URL { root.appending(path: "releases.json") }
 
+    /// What has happened in the app.
+    var events: URL { root.appending(path: "app.log") }
+    var oldEvents: URL { root.appending(path: "app.old.log") }
+
+    /// EFI copies can contain serial numbers, so only the owner may read them.
+    func createRoot() throws {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
+    }
+
     public func backup(_ id: String) -> URL { backups.appending(path: id) }
     func validator(_ version: OpenCoreVersion) -> URL { root.appending(path: "ocvalidate/\(version)/ocvalidate") }
     func draft(_ id: String) -> URL { drafts.appending(path: id) }

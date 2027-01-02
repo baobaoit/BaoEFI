@@ -271,6 +271,14 @@ actor FakeMac: PartitionSource, EFIDevice, BackupStore, ImageStore, ConfigEditor
     func waitBeforeAskingAgain() async throws { record("wait") }
 }
 
+/// Every event happens at the same time.
+struct FakeLog: EventLog {
+    var old: [LogEntry] = []
+    let path = "/Users/me/Library/Application Support/BaoEFI/app.log"
+    func add(_ event: LogEvent) -> LogEntry { LogEntry(time: Timestamp(secondsSince1970: 1_798_000_000), event: event) }
+    func earlier() async -> [LogEntry] { old }
+}
+
 extension DriveValues {
     /// Of a drive that needs nothing special: fine on every drive, and the same everywhere.
     static let usual = with()

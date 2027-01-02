@@ -42,6 +42,7 @@ Cập nhật `config.plist`, kext, ACPI và driver của OpenCore trên phân v�
 | D24 | Bản sắp ghi còn serial mẫu, serial trống, hoặc `PlatformInfo → Automatic` tắt: **chặn ghi**. Riêng `SystemUUID` trống hoặc là `OEM` thì cho qua. App không bao giờ hiện hay ghi lại số serial |
 | D25 | Khôi phục lên SSD ưu tiên máy chạy lại được: `Target` về 3 nếu sửa được an toàn, không thì trả đúng nguyên bản và báo trước |
 | D26 | App và mtools để tải luôn chỉ dành cho Intel (x86_64), kể cả khi được build trên máy Apple silicon. Bản cho Apple silicon chỉ dùng để chụp ảnh và chạy test trên GitHub, không cho tải |
+| D27 | Icon: hai thanh ổ đĩa giống hệt nhau, chồng lệch. Thanh mờ phía sau là bản gốc, thanh trước là bản copy, phần vàng là phân vùng EFI, dấu tích là đã kiểm tra. Nền lam. Kích thước theo dãy 89, 144, 233, 377, 610 trên khung 1024. Bản vẽ nằm ở `App/Icon/BaoEFI.icon` (định dạng Icon Composer), macOS tự vẽ bản tối, trong suốt và nhuộm màu. Chỉ Xcode đóng gói được icon, nên máy chỉ có Command Line Tools thì build ra app không có icon |
 
 ## 3. Kiến trúc (Domain-Driven Design)
 

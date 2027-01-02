@@ -14,6 +14,7 @@ APP="$W/My Apps/BaoEFI.app"; BIN="$APP/Contents/Resources/bin"
 codesign --verify "$APP"
 
 [ -s "$APP/Contents/Resources/mtools-license.txt" ]
+[ -s "$APP/Contents/Resources/Assets.car" ] || { echo "The app has no icon" >&2; exit 1; }
 "$BIN/mtools" --version > "$W/version"; head -1 "$W/version"
 PATH="$BIN:/usr/bin:/bin:/usr/sbin:/sbin" /bin/bash "$BIN/efi-safe" list
 

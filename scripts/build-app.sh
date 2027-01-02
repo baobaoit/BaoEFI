@@ -23,12 +23,25 @@ This app contains GNU mtools as separate programs in the folder "bin".
 mtools is free software under the GNU General Public License, version 3 or later;
 see mtools-license.txt. Its source code: https://ftp.gnu.org/gnu/mtools/
 T
+# The icon that macOS 26 draws itself, from App/Icon. Only Xcode can make it, not its Command Line Tools.
+if xcrun --find actool >/dev/null 2>&1; then
+  mkdir -p build
+  xcrun actool "$PWD/App/Icon/BaoEFI.icon" --app-icon BaoEFI --platform macosx --target-device mac --minimum-deployment-target 26.0 \
+    --output-partial-info-plist "$PWD/build/icon.plist" --output-format human-readable-text --errors --warnings --compile "$PWD/$APP/Contents/Resources"
+  for file in Assets.car BaoEFI.icns; do
+    [ -s "$APP/Contents/Resources/$file" ] || { echo "Xcode did not make $file for the icon" >&2; exit 1; }
+  done
+else
+  echo "There is no Xcode on this Mac: the app is built without its icon" >&2
+fi
 cat > "$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleExecutable</key><string>BaoEFI</string>
+  <key>CFBundleIconFile</key><string>BaoEFI</string>
+  <key>CFBundleIconName</key><string>BaoEFI</string>
   <key>CFBundleIdentifier</key><string>io.github.baobaoit.baoefi</string>
   <key>CFBundleName</key><string>BaoEFI</string>
   <key>CFBundlePackageType</key><string>APPL</string>

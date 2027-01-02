@@ -22,7 +22,7 @@ Cột "Test viết trước" là bước Red: test này phải fail trước khi
 | 3. Infrastructure | 12 | 12 |
 | 4. Presentation | 9 | 8 |
 | Sửa sau khi rà soát | 24 | 24 |
-| 5. Đóng gói, thử thật | 6 | 3 |
+| 5. Đóng gói, thử thật | 7 | 3 |
 | 6. Thiết lập riêng của từng ổ | 7 | 7 |
 | 7. Build trên máy Apple silicon | 7 | 6 |
 
@@ -222,6 +222,7 @@ Bạn duyệt cách sửa và phác thảo ngày 2026-12-24. Test viết trướ
 | 🟨 | T5.3 | Thử trọn luồng trên USB cứu hộ, gồm cả Restore, theo quy tắc của T0.8 | USB boot được sau khi ghi (**đạt** ngày 2026-12-26) và sau khi khôi phục (chưa có kết quả) | Bạn |
 | 🟩 | T5.4 | Thử trên SSD, chỉ thay đổi nhỏ | Máy boot được (**đạt**, bạn báo ngày 2026-12-28) | Bạn |
 | ⬜ | T5.5 | Khôi phục SSD từ Backup | Máy boot được, EFI giống hệt Backup | Bạn |
+| 🟨 | T5.7 | Icon của app (D27) | Test viết trước: thiếu file icon thì không đóng gói, mỗi lớp đều có hình. Xem ảnh icon do macOS vẽ từ workflow `app-arm` | Tại đây, **CI** |
 
 ## Giai đoạn 6: Thiết lập riêng của từng ổ
 

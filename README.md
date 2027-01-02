@@ -150,7 +150,7 @@ No. macOS shows the password dialog and does not pass the password to the app.
 
 ## Building from source
 
-You need an Intel Mac with macOS 26 and the Xcode Command Line Tools with Swift 6.2 or later.
+You need an Intel Mac with macOS 26 and the Xcode Command Line Tools with Swift 6.2 or later. With only these, the app has no icon: making the icon needs Xcode 26.
 
 ```sh
 git clone https://github.com/baobaoit/BaoEFI.git
